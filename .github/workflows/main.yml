@@ -39,12 +39,12 @@ jobs:
         sudo apt-get update
         sudo apt-get install --assume-yes vulkan-sdk
     - name: Checkout love-appimage-source
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         repository: love2d/love-appimage-source
         ref: main
     - name: Checkout LÖVE
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         path: love2d-${{ github.sha }}
     - name: Get Dependencies for AppImage
@@ -233,7 +233,7 @@ jobs:
     - name: Download source_index.py
       run: curl -Lfo source_index.py https://gist.github.com/MikuAuahDark/d9c099f5714e09a765496471c2827a55/raw/df34956052035f3473c5f01861dfb53930d06843/source_index.py
     - name: Clone Megasource
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         path: megasource
         repository: love2d/megasource
@@ -249,7 +249,7 @@ jobs:
         commit = result.stdout.split()[0]
         with open(os.environ["GITHUB_OUTPUT"], "w", encoding="UTF-8") as f: f.write(f"commit={commit}")
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         path: megasource/libs/love
     - name: Download ANGLE
@@ -434,9 +434,9 @@ jobs:
       ALSOFT_CONF: testing/resources/alsoft.conf
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
     - name: Clone Dependencies
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         path: apple-dependencies
         repository: love2d/love-apple-dependencies
@@ -520,9 +520,9 @@ jobs:
     runs-on: macos-latest
     steps:
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
     - name: Clone Dependencies
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         path: apple-dependencies
         repository: love2d/love-apple-dependencies
@@ -548,7 +548,7 @@ jobs:
     - name: Install Dependencies
       run: sudo apt-get install ninja-build cmake
     - name: Checkout love-android
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         repository: love2d/love-android
         submodules: false
@@ -559,13 +559,13 @@ jobs:
         java-version: 17
         cache: gradle
     - name: Clone Megasource
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         path: app/src/main/cpp/megasource
         repository: love2d/megasource
         ref: main
     - name: Checkout
-      uses: actions/checkout@v4
+      uses: actions/checkout@v7
       with:
         path: app/src/main/cpp/love
     - name: Build Normal Flavor
