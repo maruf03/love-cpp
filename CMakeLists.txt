@@ -1438,6 +1438,11 @@ if(NOT LOVE_ENABLE_LUA_LEGACY)
 	)
 		if(TARGET ${_love_internal_target})
 			target_compile_definitions(${_love_internal_target} PRIVATE love=love::internal)
+			set_target_properties(${_love_internal_target} PROPERTIES
+				C_VISIBILITY_PRESET hidden
+				CXX_VISIBILITY_PRESET hidden
+				VISIBILITY_INLINES_HIDDEN ON
+			)
 		endif()
 	endforeach()
 endif()
@@ -2209,13 +2214,22 @@ endif()
 
 if(UNIX AND NOT APPLE AND NOT LOVE_BUILD_STATIC)
 	file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/love_c.map"
-		CONTENT "{\n\tglobal:\n\t\tlove_*;\n\tlocal:\n\t\t*;\n};\n"
+		CONTENT "{\n\tglobal:\n\t\tlove_[^i]*;\n\t\tlove_i[^n]*;\n\t\tlove_in[^t]*;\n\t\tlove_int[^e]*;\n\t\tlove_inte[^r]*;\n\t\tlove_inter[^n]*;\n\t\tlove_intern[^a]*;\n\t\tlove_interna[^l]*;\n\t\tlove_internal[^_]*;\n\tlocal:\n\t\t*;\n};\n"
 	)
 	target_link_options(love_c PRIVATE
 		"-Wl,--version-script=${CMAKE_CURRENT_BINARY_DIR}/love_c.map"
 		"-Wl,--exclude-libs,ALL"
 	)
 	set_property(TARGET love_c APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/love_c.map")
+elseif(APPLE AND NOT LOVE_BUILD_STATIC)
+	file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/love_c_exports.txt"
+		CONTENT "_love_*\n"
+	)
+	target_link_options(love_c PRIVATE
+		"-Wl,-exported_symbols_list,${CMAKE_CURRENT_BINARY_DIR}/love_c_exports.txt"
+		"-Wl,-unexported_symbol,_love_internal_*"
+	)
+	set_property(TARGET love_c APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/love_c_exports.txt")
 endif()
 
 if(LOVE_BUILD_STATIC)
@@ -2298,6 +2312,117 @@ if(NOT LOVE_ENABLE_LUA_LEGACY)
 		add_test(NAME abi_audit
 			COMMAND abi_audit
 			WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+		)
+	endif()
+
+	if(NOT LOVE_BUILD_STATIC)
+		enable_testing()
+		file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/check_exports.cmake"
+			CONTENT [=[
+if(NOT DEFINED TARGET_FILE OR NOT EXISTS "${TARGET_FILE}")
+	message(FATAL_ERROR "TARGET_FILE does not exist: '${TARGET_FILE}'")
+endif()
+
+set(_bad_symbols "")
+set(_good_count 0)
+
+if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
+	find_program(NM_EXECUTABLE nm)
+	if(NOT NM_EXECUTABLE)
+		message(FATAL_ERROR "nm executable not found")
+	endif()
+	execute_process(
+		COMMAND "${NM_EXECUTABLE}" -D --defined-only "${TARGET_FILE}"
+		RESULT_VARIABLE _rc
+		OUTPUT_VARIABLE _out
+		ERROR_VARIABLE _err
+	)
+	if(NOT _rc EQUAL 0)
+		message(FATAL_ERROR "nm failed on ${TARGET_FILE}: ${_err}")
+	endif()
+	string(REPLACE "\r\n" "\n" _out "${_out}")
+	string(REPLACE "\n" ";" _lines "${_out}")
+	foreach(_line IN LISTS _lines)
+		if(_line STREQUAL "")
+			continue()
+		endif()
+		if(NOT _line MATCHES "^[0-9a-fA-F]+ T love_" OR _line MATCHES "^[0-9a-fA-F]+ T love_internal_")
+			list(APPEND _bad_symbols "${_line}")
+		else()
+			math(EXPR _good_count "${_good_count} + 1")
+		endif()
+	endforeach()
+elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
+	find_program(NM_EXECUTABLE nm)
+	if(NOT NM_EXECUTABLE)
+		message(FATAL_ERROR "nm executable not found")
+	endif()
+	execute_process(
+		COMMAND "${NM_EXECUTABLE}" -gU "${TARGET_FILE}"
+		RESULT_VARIABLE _rc
+		OUTPUT_VARIABLE _out
+		ERROR_VARIABLE _err
+	)
+	if(NOT _rc EQUAL 0)
+		message(FATAL_ERROR "nm failed on ${TARGET_FILE}: ${_err}")
+	endif()
+	string(REPLACE "\r\n" "\n" _out "${_out}")
+	string(REPLACE "\n" ";" _lines "${_out}")
+	foreach(_line IN LISTS _lines)
+		if(_line STREQUAL "")
+			continue()
+		endif()
+		if(NOT _line MATCHES "^[0-9a-fA-F]+ T _love_" OR _line MATCHES "^[0-9a-fA-F]+ T _love_internal_")
+			list(APPEND _bad_symbols "${_line}")
+		else()
+			math(EXPR _good_count "${_good_count} + 1")
+		endif()
+	endforeach()
+elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Windows")
+	find_program(DUMPBIN_EXECUTABLE dumpbin)
+	if(NOT DUMPBIN_EXECUTABLE)
+		message(STATUS "dumpbin not found; skipping Windows export audit for ${TARGET_FILE}")
+		return()
+	endif()
+	execute_process(
+		COMMAND "${DUMPBIN_EXECUTABLE}" /exports "${TARGET_FILE}"
+		RESULT_VARIABLE _rc
+		OUTPUT_VARIABLE _out
+		ERROR_VARIABLE _err
+	)
+	if(NOT _rc EQUAL 0)
+		message(FATAL_ERROR "dumpbin failed on ${TARGET_FILE}: ${_err}")
+	endif()
+	string(REPLACE "\r\n" "\n" _out "${_out}")
+	string(REPLACE "\n" ";" _lines "${_out}")
+	foreach(_line IN LISTS _lines)
+		if(_line MATCHES "^[ \t]*[0-9]+[ \t]+[0-9a-fA-F]+[ \t]+[0-9a-fA-F]+[ \t]+([^ \t\r\n]+)")
+			set(_sym "${CMAKE_MATCH_1}")
+			if(NOT _sym MATCHES "^love_" OR _sym MATCHES "^love_internal_")
+				list(APPEND _bad_symbols "${_sym}")
+			else()
+				math(EXPR _good_count "${_good_count} + 1")
+			endif()
+		endif()
+	endforeach()
+else()
+	message(FATAL_ERROR "Unsupported host system for abi_exports: ${CMAKE_HOST_SYSTEM_NAME}")
+endif()
+
+if(_bad_symbols)
+	list(JOIN _bad_symbols "\n  " _bad_text)
+	message(FATAL_ERROR "Unexpected exported symbols in ${TARGET_FILE}:\n  ${_bad_text}")
+endif()
+
+if(_good_count EQUAL 0)
+	message(FATAL_ERROR "No exported love_* symbols found in ${TARGET_FILE}")
+endif()
+
+message(STATUS "PASS: ${_good_count} exported love_* symbols verified in ${TARGET_FILE}")
+]=]
+		)
+		add_test(NAME abi_exports
+			COMMAND "${CMAKE_COMMAND}" "-DTARGET_FILE=$<TARGET_FILE:love_c>" -P "${CMAKE_CURRENT_BINARY_DIR}/check_exports.cmake"
 		)
 	endif()
 endif()
