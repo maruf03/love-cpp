@@ -1,0 +1,15 @@
+# Agent Rules
+
+- **No attribution anywhere:** Never add `Co-Authored-By`, "Generated with ...", or tool/agent names in commit messages, PR bodies, issue text, file headers, or CI output.
+- **Git identity (repo-local only):** Ensure `git config user.name "maruf03"` and `git config user.email "maruf.alif03@gmail.com"` are set locally (never `--global`).
+- **Spec first:** Read [docs/03-PUBLIC-API-SPEC.md](docs/03-PUBLIC-API-SPEC.md) and the relevant ADR in [docs/adr/](docs/adr/README.md) before writing code. Never invent function names or signatures; verify against upstream sources with `file:line`.
+- **Upstream paths are read-only:** `src/modules/**`, `src/common/**`, `src/libraries/**`, `CMakeLists.txt`, `platform/**`, `testing/**`, and `extra/**` must not be modified unless [UPSTREAM_PATCHES.md](UPSTREAM_PATCHES.md) already lists the edit. Any new upstream-file edit requires adding/updating its `UPSTREAM_PATCHES.md` entry in the **same commit**, and that commit must touch only that upstream file (plus `UPSTREAM_PATCHES.md`).
+- **Code style:** Match surrounding LÖVE code (tabs for indentation, Allman braces, upstream naming). C99 public headers (`include/love/liblove*.h`) must follow `docs/03` §1: no bare `love` identifier token, `love_module_verb` naming, `int32_t` for enum fields in structs, and `LOVE_API` on all exports.
+- **Namespace macro:** Inside macro'd translation units (`src/runtime/**`, `src/capi/**` compiled with `-Dlove=love::internal`), always write `love::x`, never `love::internal::x`.
+- **One task per branch:** Implement one milestone task per branch. Include the exact verification command from [docs/04-IMPLEMENTATION-ROADMAP.md](docs/04-IMPLEMENTATION-ROADMAP.md) and its observed output in the PR description.
+- **Independent review:** The author of a change must not review or approve it; use a separate review pass.
+- **Research tooling:** Use `tokensave` MCP tools (`tokensave_context`, `tokensave_search`, etc.) when available; do not launch Explore subagents while `tokensave` is working. Fall back to `rg`/`read_file` if `tokensave` is unavailable.
+- **Git safety:** Never `git push --force`, never `git reset --hard` on shared branches, never commit directly to `main`, and never push or open PRs against `love2d/love` (`upstream` push is `DISABLED`).
+- **Commit format:** Use `area: lowercase imperative description` (`<= 72` chars, no trailing period, no attribution). Allowed areas: `capi`, `runtime`, `tools`, `tests`, `docs`, `CI`, `sync`, `build`, or an upstream module name (`graphics`, `window`, `audio`, etc.). Do **not** use Conventional Commits (`feat:`, `fix:`, `chore:`).
+- **Merging:** PRs merge into `main` with a merge commit; never squash-merge or rebase-merge.
+- **Upstreamable fixes:** Branch from `upstream/main` (not `main`), one focused commit per fix, and bring it to `love-cpp` with `git cherry-pick -x`. Only hand-written code may be proposed upstream (`love2d/love` forbids generative-AI/LLM output); agents must never prepare PRs against `love2d/love`.
