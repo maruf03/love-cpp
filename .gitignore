@@ -75,3 +75,9 @@ stamp-h1
 /testing/output/*.md
 /testing/output/actual/*.png
 /testing/output/difference/*.png
+
+# love-cpp tooling and build directories
+build*/
+.tokensave/
+.claude/settings.local.json
+compile_commands.json
