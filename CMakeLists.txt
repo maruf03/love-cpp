@@ -2397,15 +2397,15 @@ endif() # LOVE_ENABLE_LUA_LEGACY
 function(post_step_move_dll ARG_POST_TARGET ARG_TARGET_OR_FILE)
 	if(TARGET ${ARG_TARGET_OR_FILE})
 		add_custom_command(TARGET ${ARG_POST_TARGET} POST_BUILD
-			COMMAND ${CMAKE_COMMAND} -E copy
+			COMMAND ${CMAKE_COMMAND} -E copy_if_different
 			$<TARGET_FILE:${ARG_TARGET_OR_FILE}>
-			${CMAKE_CURRENT_BINARY_DIR}/$<CONFIGURATION>/$<TARGET_FILE_NAME:${ARG_TARGET_OR_FILE}>)
+			$<TARGET_FILE_DIR:${ARG_POST_TARGET}>/$<TARGET_FILE_NAME:${ARG_TARGET_OR_FILE}>)
 	else()
 		get_filename_component(TEMP_FILENAME ${ARG_TARGET_OR_FILE} NAME)
 		add_custom_command(TARGET ${ARG_POST_TARGET} POST_BUILD
-			COMMAND ${CMAKE_COMMAND} -E copy
+			COMMAND ${CMAKE_COMMAND} -E copy_if_different
 			${ARG_TARGET_OR_FILE}
-			${CMAKE_CURRENT_BINARY_DIR}/$<CONFIGURATION>/${TEMP_FILENAME})
+			$<TARGET_FILE_DIR:${ARG_POST_TARGET}>/${TEMP_FILENAME})
 	endif()
 endfunction()
 
@@ -2413,7 +2413,24 @@ endfunction()
 # running/debugging the binary will not work from inside VS.
 if(LOVE_MOVE_DLLS)
 	foreach(DLL ${LOVE_MOVE_DLLS})
-		post_step_move_dll(love ${DLL})
+		if(TARGET love)
+			post_step_move_dll(love ${DLL})
+		endif()
+		if(NOT LOVE_ENABLE_LUA_LEGACY)
+			foreach(_LOVE_POST_TARGET love_c golden_quad golden_mvp c99_quad cpp_game)
+				if(TARGET ${_LOVE_POST_TARGET})
+					post_step_move_dll(${_LOVE_POST_TARGET} ${DLL})
+				endif()
+			endforeach()
+		endif()
+	endforeach()
+endif()
+
+if(WIN32 AND NOT LOVE_ENABLE_LUA_LEGACY AND NOT LOVE_BUILD_STATIC AND TARGET love_c)
+	foreach(_LOVE_TEST_TARGET golden_quad golden_mvp)
+		if(TARGET ${_LOVE_TEST_TARGET})
+			post_step_move_dll(${_LOVE_TEST_TARGET} love_c)
+		endif()
 	endforeach()
 endif()
 
