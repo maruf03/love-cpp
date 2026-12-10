@@ -553,7 +553,7 @@ jobs:
         repository: love2d/love-android
         submodules: false
     - name: Setup Java 17
-      uses: actions/setup-java@v4
+      uses: actions/setup-java@v6
       with:
         distribution: adopt-hotspot
         java-version: 17
