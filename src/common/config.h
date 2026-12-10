@@ -124,11 +124,15 @@
 #endif
 
 #if defined(LOVE_WINDOWS) || defined(LOVE_LINUX) || defined(LOVE_ANDROID)
-#	define LOVE_GRAPHICS_VULKAN
+#	ifndef LOVE_NO_VULKAN
+#		define LOVE_GRAPHICS_VULKAN
+#	endif
 #endif
 
 #if defined(LOVE_MACOS) || defined(LOVE_IOS)
-#	define LOVE_GRAPHICS_METAL
+#	ifndef LOVE_NO_METAL
+#		define LOVE_GRAPHICS_METAL
+#	endif
 #endif
 
 // Autotools config.h
