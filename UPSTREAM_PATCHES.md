@@ -6,7 +6,7 @@ Every intentional modification to upstream `love2d/love` files (`src/modules/**`
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `.gitignore` | `78-83` | Append `/build*/`, `.tokensave/`, `.claude/settings.local.json`, and `compile_commands.json` | `APPLIED` | `efddfd4dc` | Low | `no` |
 | `.github/pull_request_template.md` | `1-20` | Replace upstream Lua/AI-check PR template with `love-cpp` verification checklist | `APPLIED` | `89f0394c5` | Low | `no` |
-| `CMakeLists.txt` | `113-222`, `275-295`, `1383-1646`, `1909-1980` | Add `LOVE_ENABLE_LUA_LEGACY` and `LOVE_BUILD_STATIC` options; gate `lovedep::Lua`, `runtime.cpp`, `Reference.cpp`, and Lua 3p libs; define `love_c` target | `PLANNED` | `—` | Medium | `no` |
-| `CMakeLists.txt` | `278-1257` | Split `wrap_*` sources from `love_<mod>_root` behind `LOVE_ENABLE_LUA_LEGACY`; gate `love_physics` (`900-1002`); split `love_thread_root` (`1116-1135`) keeping `threads.{h,cpp}` and `sdl/{Thread,threads}.{h,cpp}` | `PLANNED` | `—` | Medium | `no` |
-| `CMakeLists.txt` | `656-709` | Add `LOVE_ENABLE_METAL` (`656-682`) and `LOVE_ENABLE_VULKAN` (`683-709`) options | `PLANNED` | `—` | Low | `no` |
-| `src/common/config.h` | `126-132` | Guard `LOVE_GRAPHICS_VULKAN` with `#ifndef LOVE_NO_VULKAN` and `LOVE_GRAPHICS_METAL` with `#ifndef LOVE_NO_METAL` | `PLANNED` | `—` | Low | `no` |
+| `CMakeLists.txt` | `113-222`, `275-295`, `1383-1646`, `1909-1980` | Add `LOVE_ENABLE_LUA_LEGACY` and `LOVE_BUILD_STATIC` options; gate `lovedep::Lua`, `LOVE_JIT` status, `runtime.cpp`, `Reference.cpp`, and Lua 3p libs; define `love_c` target (with empty-source stub fallback) | `APPLIED` | `this commit` | Medium | `no` |
+| `CMakeLists.txt` | `278-1257` | Split `wrap_*` sources from `love_<mod>_root` behind `LOVE_ENABLE_LUA_LEGACY`; gate `love_physics` (`900-1002`); split `love_thread_root` (`1116-1135`) keeping `threads.{h,cpp}` and `sdl/{Thread,threads}.{h,cpp}`; add `PRIVATE love=love::internal` | `APPLIED` | `this commit` | Medium | `no` |
+| `CMakeLists.txt` | `656-709` | Add `LOVE_ENABLE_METAL` (`656-682`) and `LOVE_ENABLE_VULKAN` (`683-709`) options | `APPLIED` | `this commit` | Low | `no` |
+| `src/common/config.h` | `126-136` | Guard `LOVE_GRAPHICS_VULKAN` with `#ifndef LOVE_NO_VULKAN` and `LOVE_GRAPHICS_METAL` with `#ifndef LOVE_NO_METAL` | `APPLIED` | `this commit` | Low | `no` |
