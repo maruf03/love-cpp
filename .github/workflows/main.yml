@@ -227,7 +227,7 @@ jobs:
         if errorlevel 1 exit /b 1
         echo %CD%>>%GITHUB_PATH%
     - name: Setup Python 3.10
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v7
       with:
         python-version: "3.10"
     - name: Download source_index.py
