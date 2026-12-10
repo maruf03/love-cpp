@@ -11,4 +11,5 @@ Every intentional modification to upstream `love2d/love` files (`src/modules/**`
 | `CMakeLists.txt` | `656-709` | Add `LOVE_ENABLE_METAL` (`656-682`) and `LOVE_ENABLE_VULKAN` (`683-709`) options | `APPLIED` | `this commit` | Low | `no` |
 | `CMakeLists.txt` | `2169-2259` | Wrap `love_c` static dependencies in `$<LINK_GROUP:RESCAN,...>` and add guarded `c99_quad`, `cpp_game`, and `golden_quad` targets | `APPLIED` | `this commit` | Low | `no` |
 | `CMakeLists.txt` | `2259-2272` | Add guarded `golden_mvp` C99 test target and `ctest` registration under `NOT LOVE_ENABLE_LUA_LEGACY` | `APPLIED` | `this commit` | Low | `no` |
+| `CMakeLists.txt` | `97-102`, `323-350`, `738`, `2173` | Match `LOVE_NO_VULKAN`/`LOVE_NO_METAL` guards to platform, enable `-fobjc-arc` on Apple `.mm` targets, and gate `LINK_GROUP:RESCAN` on `CMAKE_LINK_GROUP_USING_RESCAN_SUPPORTED` | `APPLIED` | `this commit` | Low | `no` |
 | `src/common/config.h` | `126-136` | Guard `LOVE_GRAPHICS_VULKAN` with `#ifndef LOVE_NO_VULKAN` and `LOVE_GRAPHICS_METAL` with `#ifndef LOVE_NO_METAL` | `APPLIED` | `this commit` | Low | `no` |
