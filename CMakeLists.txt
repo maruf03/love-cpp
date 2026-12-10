@@ -94,10 +94,10 @@ option(LOVE_BUILD_STATIC "Build love_c as a static library" OFF)
 option(LOVE_ENABLE_VULKAN "Enable Vulkan graphics backend" OFF)
 option(LOVE_ENABLE_METAL "Enable Metal graphics backend" OFF)
 
-if(NOT LOVE_ENABLE_VULKAN)
+if(APPLE OR NOT LOVE_ENABLE_VULKAN)
 	add_compile_definitions(LOVE_NO_VULKAN)
 endif()
-if(NOT LOVE_ENABLE_METAL)
+if(NOT APPLE OR NOT LOVE_ENABLE_METAL)
 	add_compile_definitions(LOVE_NO_METAL)
 endif()
 
@@ -324,6 +324,7 @@ if (APPLE)
 	target_sources(love_common PRIVATE
 		src/common/apple.mm
 	)
+	set_source_files_properties(src/common/apple.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 	target_link_libraries(love_common PUBLIC
 		objc
 		"-framework CoreFoundation"
@@ -332,6 +333,7 @@ if (APPLE)
 		target_sources(love_common PRIVATE
 			src/common/macos.mm
 		)
+		set_source_files_properties(src/common/macos.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 		target_link_libraries(love_common PUBLIC
 			"-framework AppKit"
 		)
@@ -339,6 +341,7 @@ if (APPLE)
 		target_sources(love_common PRIVATE
 			src/common/ios.mm
 		)
+		set_source_files_properties(src/common/ios.mm PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
 		target_link_libraries(love_common PUBLIC
 			"-framework UIKit"
 		)
@@ -731,6 +734,7 @@ if(APPLE AND LOVE_ENABLE_METAL)
 		src/modules/graphics/metal/Texture.h
 		src/modules/graphics/metal/Texture.mm
 	)
+	target_compile_options(love_graphics_metal PRIVATE -fobjc-arc)
 	target_link_libraries(love_graphics_metal PUBLIC
 		objc
 		"-framework Metal"
@@ -2166,7 +2170,7 @@ target_include_directories(love_c PUBLIC
 	$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
 	$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
-if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.24")
+if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.24" AND CMAKE_LINK_GROUP_USING_RESCAN_SUPPORTED)
 	set(_LOVE_C_RESCAN_LIBS)
 	foreach(_dep IN LISTS LOVE_C_DEPENDENCIES LOVE_C_LIBRARIES)
 		if(TARGET "${_dep}")
