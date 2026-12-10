@@ -1,2 +1,34 @@
-# LeakSanitizer suppressions for Mesa/SDL/OpenAL driver allocations.
-# Populated in Milestone 1+.
+# LeakSanitizer suppressions for Mesa/llvmpipe, X11, SDL3, and OpenAL/Pulse/PipeWire
+# driver one-time allocations and dlopen'd backend state.
+#
+# Usage:
+#   ASAN_OPTIONS=detect_leaks=1 LSAN_OPTIONS=suppressions=tests/lsan.supp ...
+
+# Mesa / llvmpipe / GLX / LLVM software rasterizer
+leak:libGLX_mesa.so
+leak:libGLdispatch.so
+leak:libgallium
+leak:swrast_dri.so
+leak:libLLVM
+
+# X11 / XCB windowing and input extensions
+leak:libX11.so
+leak:libX11-xcb.so
+leak:libxcb.so
+leak:libXext.so
+leak:libXrandr.so
+leak:libXi.so
+leak:libXcursor.so
+
+# SDL3 and D-Bus one-time session/power/portal initialization
+leak:libSDL3.so
+leak:libdbus-1.so
+
+# OpenAL-soft, PipeWire, PulseAudio, and ALSA audio backends
+leak:libopenal.so
+leak:libpipewire-0.3.so
+leak:libpipewire-module-
+leak:libpulse.so
+leak:libpulsecommon-
+leak:libasound.so
+leak:libasound_module_
