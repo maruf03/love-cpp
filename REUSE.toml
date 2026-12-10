@@ -12,6 +12,7 @@ path = [
     "src/capi/**",
     "src/runtime/**",
     "tools/**",
+    "tests/abi_audit.c",
     "tests/golden/**",
     "tests/lsan.supp",
     "examples/**",
