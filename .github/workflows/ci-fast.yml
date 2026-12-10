@@ -69,6 +69,17 @@ jobs:
         run: |
           python3 -c 'import yaml, sys; [yaml.safe_load(open(f)) for f in sys.argv[1:]]' .github/workflows/*.yml
 
+  license:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run REUSE license scan
+        run: pipx run reuse lint
+
   # Milestone 0a/0b: Linux GCC + Clang builds (OpenGL-only love_c)
   # build-linux:
   #   runs-on: ubuntu-latest
