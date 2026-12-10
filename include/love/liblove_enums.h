@@ -882,6 +882,34 @@ LOVE_API uint8_t love_file_open_str(struct love_File *file, const char *mode);
 #	define love_file_open(file, mode) love_file_open_enum(file, mode)
 #endif
 
+#if defined(__cplusplus) && __cplusplus >= 201103L
+#	define LOVE_ASSERT_ENUM_SIZE(type, id) \
+		static_assert(sizeof(type) == 4, #type " must be 4 bytes (compile without -fshort-enums)")
+#elif defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L && !defined(__cplusplus)
+#	define LOVE_ASSERT_ENUM_SIZE(type, id) \
+		_Static_assert(sizeof(type) == 4, #type " must be 4 bytes (compile without -fshort-enums)")
+#else
+#	define LOVE_ASSERT_ENUM_SIZE(type, id) \
+		typedef char love_enum_size_check_##id[sizeof(type) == 4 ? 1 : -1]
+#endif
+
+LOVE_ASSERT_ENUM_SIZE(love_EventType, love_EventType);
+LOVE_ASSERT_ENUM_SIZE(love_Key, love_Key);
+LOVE_ASSERT_ENUM_SIZE(love_Scancode, love_Scancode);
+LOVE_ASSERT_ENUM_SIZE(love_DrawMode, love_DrawMode);
+LOVE_ASSERT_ENUM_SIZE(love_ArcType, love_ArcType);
+LOVE_ASSERT_ENUM_SIZE(love_BlendMode, love_BlendMode);
+LOVE_ASSERT_ENUM_SIZE(love_BlendAlphaMode, love_BlendAlphaMode);
+LOVE_ASSERT_ENUM_SIZE(love_FilterMode, love_FilterMode);
+LOVE_ASSERT_ENUM_SIZE(love_SourceType, love_SourceType);
+LOVE_ASSERT_ENUM_SIZE(love_FileMode, love_FileMode);
+LOVE_ASSERT_ENUM_SIZE(love_MountPermissions, love_MountPermissions);
+LOVE_ASSERT_ENUM_SIZE(love_MessageBoxType, love_MessageBoxType);
+LOVE_ASSERT_ENUM_SIZE(love_FullscreenType, love_FullscreenType);
+LOVE_ASSERT_ENUM_SIZE(love_PixelFormat, love_PixelFormat);
+LOVE_ASSERT_ENUM_SIZE(love_Renderer, love_Renderer);
+LOVE_ASSERT_ENUM_SIZE(love_JoystickHat, love_JoystickHat);
+
 #ifdef __cplusplus
 }
 #endif

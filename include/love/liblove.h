@@ -470,6 +470,17 @@ LOVE_API const char    *love_file_data_get_extension(love_FileData *fd);
 LOVE_API const char    *love_file_data_get_name(love_FileData *fd);
 LOVE_API love_FileData *love_file_data_clone(love_FileData *fd);
 
+LOVE_ASSERT_ENUM_SIZE(enum love_ModuleBits, love_ModuleBits);
+LOVE_ASSERT_ENUM_SIZE(love_VsyncMode, love_VsyncMode);
+LOVE_ASSERT_ENUM_SIZE(love_AlignMode, love_AlignMode);
+LOVE_ASSERT_ENUM_SIZE(love_LineStyle, love_LineStyle);
+LOVE_ASSERT_ENUM_SIZE(love_LineJoin, love_LineJoin);
+LOVE_ASSERT_ENUM_SIZE(love_StackType, love_StackType);
+LOVE_ASSERT_ENUM_SIZE(love_CompareMode, love_CompareMode);
+LOVE_ASSERT_ENUM_SIZE(love_StencilAction, love_StencilAction);
+LOVE_ASSERT_ENUM_SIZE(love_SourceUnit, love_SourceUnit);
+LOVE_ASSERT_ENUM_SIZE(love_FileType, love_FileType);
+
 #ifdef __cplusplus
 }
 #endif
