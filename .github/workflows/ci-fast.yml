@@ -5,6 +5,7 @@ on:
     branches: [main]
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -18,27 +19,47 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4 # TODO pin
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Fetch upstream/main
+        run: |
+          if ! git remote get-url upstream >/dev/null 2>&1; then
+            git remote add upstream https://github.com/love2d/love.git
+          fi
+          git fetch --no-tags upstream main
+
       - name: Check commit message style
+        env:
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
         run: bash scripts/check-commit-style.sh
 
       - name: Check for disallowed attribution
+        env:
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
         run: bash scripts/check-no-attribution.sh
 
   scaffold-checks:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4 # TODO pin
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
           persist-credentials: false
 
+      - name: Fetch upstream/main
+        run: |
+          if ! git remote get-url upstream >/dev/null 2>&1; then
+            git remote add upstream https://github.com/love2d/love.git
+          fi
+          git fetch --no-tags upstream main
+
       - name: Check upstream patches registry
+        env:
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
         run: bash scripts/check-upstream-patches.sh
 
       - name: Check shell script syntax
@@ -56,7 +77,7 @@ jobs:
   #     matrix:
   #       compiler: [gcc, clang]
   #   steps:
-  #     - uses: actions/checkout@v4 # TODO pin
+  #     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
   #       with:
   #         persist-credentials: false
   #     - name: Configure and build love_c
@@ -70,7 +91,7 @@ jobs:
   #   runs-on: ubuntu-latest
   #   timeout-minutes: 20
   #   steps:
-  #     - uses: actions/checkout@v4 # TODO pin
+  #     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
   #       with:
   #         persist-credentials: false
   #     - name: Run golden tests
