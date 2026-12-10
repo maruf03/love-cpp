@@ -1,0 +1,3 @@
+[submodule "third_party/megasource"]
+	path = third_party/megasource
+	url = https://github.com/love2d/megasource.git
