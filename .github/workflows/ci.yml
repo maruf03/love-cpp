@@ -40,7 +40,8 @@ jobs:
 
       - name: Install dependencies
         run: |
-          sudo apt-get update
+          set -euo pipefail
+          sudo apt-get update || (sleep 5 && sudo apt-get update)
           sudo apt-get install -y --no-install-recommends \
             build-essential cmake ninja-build pkg-config git \
             xvfb mesa-utils mesa-vulkan-drivers \
@@ -164,7 +165,9 @@ jobs:
           cmake -B build -G Ninja \
             -DLOVE_ENABLE_LUA_LEGACY=OFF \
             -DLOVE_ENABLE_METAL=ON \
-            -DCMAKE_PREFIX_PATH="${OPENAL_PREFIX}"
+            -DCMAKE_PREFIX_PATH="${OPENAL_PREFIX}" \
+            -DOPENAL_INCLUDE_DIR="${OPENAL_PREFIX}/include/AL" \
+            -DOPENAL_LIBRARY="${OPENAL_PREFIX}/lib/libopenal.dylib"
           ninja -C build
 
       - name: Run CTest
