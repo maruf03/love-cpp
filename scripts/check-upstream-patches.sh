@@ -69,7 +69,7 @@ while IFS= read -r file; do
 	fi
 
 	if [[ "$is_upstream" -eq 1 ]]; then
-		if ! grep -Eq "^\| \`${file}\` \|" UPSTREAM_PATCHES.md; then
+		if ! grep -Fq "| \`${file}\` |" UPSTREAM_PATCHES.md; then
 			echo "ERROR: Upstream file '$file' modified without an entry in UPSTREAM_PATCHES.md" >&2
 			failed=1
 		fi

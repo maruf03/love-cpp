@@ -21,15 +21,23 @@ jobs:
       pull-requests: write
       issues: write
     steps:
-      # Use SYNC_PAT (fine-grained PAT with Contents/PRs/Issues write) so PR creation triggers ci-fast.
+      - name: Verify SYNC_PAT is configured
+        env:
+          SYNC_PAT: ${{ secrets.SYNC_PAT }}
+        run: |
+          if [[ -z "${SYNC_PAT}" ]]; then
+            echo "ERROR: secrets.SYNC_PAT is not set. Configure a fine-grained PAT with Contents, Pull requests, Issues, and Workflows read/write." >&2
+            exit 1
+          fi
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           fetch-depth: 0
-          token: ${{ secrets.SYNC_PAT || secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.SYNC_PAT }}
 
       - name: Sync upstream/main
         env:
-          GH_TOKEN: ${{ secrets.SYNC_PAT || secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.SYNC_PAT }}
           RUN_ID: ${{ github.run_id }}
         run: |
           set -euo pipefail
