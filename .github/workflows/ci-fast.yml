@@ -1,0 +1,78 @@
+name: ci-fast
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4 # TODO pin
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check commit message style
+        run: bash scripts/check-commit-style.sh
+
+      - name: Check for disallowed attribution
+        run: bash scripts/check-no-attribution.sh
+
+  scaffold-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4 # TODO pin
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check upstream patches registry
+        run: bash scripts/check-upstream-patches.sh
+
+      - name: Check shell script syntax
+        run: bash -n scripts/*.sh
+
+      - name: Validate workflow YAML
+        run: |
+          python3 -c 'import yaml, sys; [yaml.safe_load(open(f)) for f in sys.argv[1:]]' .github/workflows/*.yml
+
+  # Milestone 0a/0b: Linux GCC + Clang builds (OpenGL-only love_c)
+  # build-linux:
+  #   runs-on: ubuntu-latest
+  #   timeout-minutes: 30
+  #   strategy:
+  #     matrix:
+  #       compiler: [gcc, clang]
+  #   steps:
+  #     - uses: actions/checkout@v4 # TODO pin
+  #       with:
+  #         persist-credentials: false
+  #     - name: Configure and build love_c
+  #       run: |
+  #         cmake -B build -G Ninja -DLOVE_ENABLE_LUA_LEGACY=OFF
+  #         ninja -C build love_c
+
+  # Milestone 1/2: C99 ABI golden rendering tests under xvfb + ASan/LSan
+  # golden:
+  #   needs: build-linux
+  #   runs-on: ubuntu-latest
+  #   timeout-minutes: 20
+  #   steps:
+  #     - uses: actions/checkout@v4 # TODO pin
+  #       with:
+  #         persist-credentials: false
+  #     - name: Run golden tests
+  #       run: |
+  #         ALSOFT_DRIVERS=null LSAN_OPTIONS=suppressions=tests/lsan.supp xvfb-run -a ctest --test-dir build-asan --output-on-failure

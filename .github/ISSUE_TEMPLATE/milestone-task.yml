@@ -1,0 +1,27 @@
+name: Milestone Task
+description: Track a milestone task from docs/04-IMPLEMENTATION-ROADMAP.md
+title: "[M?] "
+labels: ["milestone"]
+body:
+  - type: input
+    id: milestone
+    attributes:
+      label: Milestone
+      description: Target milestone (e.g. M0a, M0b, M1, M2)
+      placeholder: M0a
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope & Target Files
+      description: List the target files and acceptance criteria from docs/04-IMPLEMENTATION-ROADMAP.md
+    validations:
+      required: true
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification Command
+      description: Command from docs/04-IMPLEMENTATION-ROADMAP.md used to verify completion
+    validations:
+      required: true
