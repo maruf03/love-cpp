@@ -1,0 +1,28 @@
+name: Upstream Sync
+description: Track a weekly upstream/main merge or conflict resolution
+title: "Upstream sync: YYYY-MM-DD"
+labels: ["upstream-sync"]
+body:
+  - type: input
+    id: date
+    attributes:
+      label: Sync Date
+      placeholder: YYYY-MM-DD
+    validations:
+      required: true
+  - type: textarea
+    id: conflicts
+    attributes:
+      label: Conflicted Files (if any)
+      description: List conflicted files and how they were resolved
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: Merged upstream/main with a merge commit (no rebase)
+          required: true
+        - label: Updated UPSTREAM_PATCHES.md if patch line ranges shifted
+          required: true
+        - label: ci-fast passes
+          required: true
