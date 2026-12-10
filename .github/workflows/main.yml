@@ -253,7 +253,7 @@ jobs:
       with:
         path: megasource/libs/love
     - name: Download ANGLE
-      uses: robinraju/release-downloader@v1.9
+      uses: robinraju/release-downloader@v1.13
       if: steps.vars.outputs.angle == '1'
       with:
         repository: MikuAuahDark/angle-winbuild
