@@ -2207,6 +2207,17 @@ elseif(ANDROID)
 	target_link_libraries(love_c PRIVATE android)
 endif()
 
+if(UNIX AND NOT APPLE AND NOT LOVE_BUILD_STATIC)
+	file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/love_c.map"
+		CONTENT "{\n\tglobal:\n\t\tlove_*;\n\tlocal:\n\t\t*;\n};\n"
+	)
+	target_link_options(love_c PRIVATE
+		"-Wl,--version-script=${CMAKE_CURRENT_BINARY_DIR}/love_c.map"
+		"-Wl,--exclude-libs,ALL"
+	)
+	set_property(TARGET love_c APPEND PROPERTY LINK_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/love_c.map")
+endif()
+
 if(LOVE_BUILD_STATIC)
 	install(TARGETS love_c EXPORT love_cTargets
 		ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
@@ -2271,6 +2282,21 @@ if(NOT LOVE_ENABLE_LUA_LEGACY)
 		target_link_libraries(golden_mvp PRIVATE love_c)
 		add_test(NAME golden_mvp
 			COMMAND golden_mvp
+			WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+		)
+	endif()
+
+	if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/abi_audit.c")
+		enable_testing()
+		add_executable(abi_audit tests/abi_audit.c)
+		set_target_properties(abi_audit PROPERTIES
+			C_STANDARD 11
+			C_STANDARD_REQUIRED ON
+			RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/tests"
+		)
+		target_link_libraries(abi_audit PRIVATE love_c)
+		add_test(NAME abi_audit
+			COMMAND abi_audit
 			WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
 		)
 	endif()
@@ -2417,7 +2443,7 @@ if(LOVE_MOVE_DLLS)
 			post_step_move_dll(love ${DLL})
 		endif()
 		if(NOT LOVE_ENABLE_LUA_LEGACY)
-			foreach(_LOVE_POST_TARGET love_c golden_quad golden_mvp c99_quad cpp_game)
+			foreach(_LOVE_POST_TARGET love_c golden_quad golden_mvp abi_audit c99_quad cpp_game)
 				if(TARGET ${_LOVE_POST_TARGET})
 					post_step_move_dll(${_LOVE_POST_TARGET} ${DLL})
 				endif()
@@ -2427,7 +2453,7 @@ if(LOVE_MOVE_DLLS)
 endif()
 
 if(WIN32 AND NOT LOVE_ENABLE_LUA_LEGACY AND NOT LOVE_BUILD_STATIC AND TARGET love_c)
-	foreach(_LOVE_TEST_TARGET golden_quad golden_mvp)
+	foreach(_LOVE_TEST_TARGET golden_quad golden_mvp abi_audit)
 		if(TARGET ${_LOVE_TEST_TARGET})
 			post_step_move_dll(${_LOVE_TEST_TARGET} love_c)
 		endif()
