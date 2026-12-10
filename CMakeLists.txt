@@ -101,13 +101,15 @@ if(NOT LOVE_ENABLE_METAL)
 	add_compile_definitions(LOVE_NO_METAL)
 endif()
 
-if(LOVE_JIT)
-	if(APPLE)
-		message(WARNING "JIT not supported yet on Mac.")
+if(LOVE_ENABLE_LUA_LEGACY)
+	if(LOVE_JIT)
+		if(APPLE)
+			message(WARNING "JIT not supported yet on Mac.")
+		endif()
+		message(STATUS "LuaJIT: Enabled")
+	else()
+		message(STATUS "LuaJIT: Disabled")
 	endif()
-	message(STATUS "LuaJIT: Enabled")
-else()
-	message(STATUS "LuaJIT: Disabled")
 endif()
 
 message(STATUS "Target platform: ${LOVE_TARGET_PLATFORM}")
@@ -1386,53 +1388,55 @@ target_link_libraries(love_window INTERFACE
 	love_window_sdl
 )
 
-foreach(_love_internal_target
-	love_common
-	love_audio_root
-	love_audio_null
-	love_audio_openal
-	love_data
-	love_event_root
-	love_event_sdl
-	love_filesystem_root
-	love_filesystem_physfs
-	love_font_root
-	love_font_freetype
-	love_graphics_root
-	love_graphics_opengl
-	love_graphics_metal
-	love_graphics_vulkan
-	love_image_root
-	love_image_magpie
-	love_joystick_root
-	love_joystick_sdl
-	love_keyboard_root
-	love_keyboard_sdl
-	love_math
-	love_mouse_root
-	love_mouse_sdl
-	love_physics_root
-	love_physics_box2d
-	love_sensor_root
-	love_sensor_sdl
-	love_sound_root
-	love_sound_lullaby
-	love_system_root
-	love_system_sdl
-	love_thread_root
-	love_thread_sdl
-	love_timer
-	love_touch_root
-	love_touch_sdl
-	love_video_root
-	love_video_theora
-	love_window_root
-	love_window_sdl
-)
-	if(TARGET ${_love_internal_target})
-		target_compile_definitions(${_love_internal_target} PRIVATE love=love::internal)
-	endif()
-endforeach()
+if(NOT LOVE_ENABLE_LUA_LEGACY)
+	foreach(_love_internal_target
+		love_common
+		love_audio_root
+		love_audio_null
+		love_audio_openal
+		love_data
+		love_event_root
+		love_event_sdl
+		love_filesystem_root
+		love_filesystem_physfs
+		love_font_root
+		love_font_freetype
+		love_graphics_root
+		love_graphics_opengl
+		love_graphics_metal
+		love_graphics_vulkan
+		love_image_root
+		love_image_magpie
+		love_joystick_root
+		love_joystick_sdl
+		love_keyboard_root
+		love_keyboard_sdl
+		love_math
+		love_mouse_root
+		love_mouse_sdl
+		love_physics_root
+		love_physics_box2d
+		love_sensor_root
+		love_sensor_sdl
+		love_sound_root
+		love_sound_lullaby
+		love_system_root
+		love_system_sdl
+		love_thread_root
+		love_thread_sdl
+		love_timer
+		love_touch_root
+		love_touch_sdl
+		love_video_root
+		love_video_theora
+		love_window_root
+		love_window_sdl
+	)
+		if(TARGET ${_love_internal_target})
+			target_compile_definitions(${_love_internal_target} PRIVATE love=love::internal)
+		endif()
+	endforeach()
+endif()
 
 ###################################
 # Third-party libraries
@@ -2129,6 +2133,13 @@ file(GLOB_RECURSE LOVE_C_SOURCES CONFIGURE_DEPENDS
 	"src/capi/*.cpp"
 	"src/runtime/*.cpp"
 )
+if(NOT LOVE_C_SOURCES)
+	set(_LOVE_C_STUB "${CMAKE_CURRENT_BINARY_DIR}/love_c_stub.cpp")
+	if(NOT EXISTS "${_LOVE_C_STUB}")
+		file(WRITE "${_LOVE_C_STUB}" "// Placeholder until src/capi/*.cpp or src/runtime/*.cpp are added.\n")
+	endif()
+	set(LOVE_C_SOURCES "${_LOVE_C_STUB}")
+endif()
 
 if(LOVE_BUILD_STATIC)
 	set(LOVE_C_LIB_TYPE STATIC)
@@ -2143,7 +2154,9 @@ set_target_properties(love_c PROPERTIES
 	VISIBILITY_INLINES_HIDDEN ON
 	LINKER_LANGUAGE CXX
 )
-target_compile_definitions(love_c PRIVATE love=love::internal)
+if(NOT LOVE_ENABLE_LUA_LEGACY)
+	target_compile_definitions(love_c PRIVATE love=love::internal)
+endif()
 if(LOVE_BUILD_STATIC)
 	target_compile_definitions(love_c PUBLIC LOVE_STATIC)
 else()
@@ -2244,7 +2257,6 @@ set(LIBLOVE_LIBRARIES
 	love_3p_xxhash
 )
 target_link_libraries(liblove ${LIBLOVE_DEPENDENCIES} ${LIBLOVE_LIBRARIES})
-target_compile_definitions(liblove PRIVATE love=love::internal)
 
 if(LOVE_EXTRA_DEPENDECIES)
 	add_dependencies(liblove ${LOVE_EXTRA_DEPENDECIES})
@@ -2292,7 +2304,6 @@ endif()
 
 target_sources(love PRIVATE src/love.cpp)
 target_link_libraries(love liblove)
-target_compile_definitions(love PRIVATE love=love::internal)
 set_target_properties(love PROPERTIES
 	C_VISIBILITY_PRESET hidden
 	CXX_VISIBILITY_PRESET hidden
@@ -2302,7 +2313,6 @@ set_target_properties(love PROPERTIES
 if(MSVC OR MINGW)
 	add_executable(lovec src/love.cpp)
 	target_link_libraries(lovec liblove)
-	target_compile_definitions(lovec PRIVATE love=love::internal)
 	set_target_properties(lovec PROPERTIES
 		OUTPUT_NAME ${LOVE_CONSOLE_EXE_NAME})
 endif()
