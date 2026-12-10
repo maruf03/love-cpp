@@ -44,7 +44,10 @@
 #include "image/ImageData.h"
 
 // C++
+#include <algorithm>
 #include <cassert>
+#include <cstdlib>
+#include <cstring>
 #include <string>
 #include <vector>
 
@@ -138,6 +141,162 @@ love::graphics::SamplerState::FilterMode toCppFilterModeStr(const char *f)
 	if (!love::graphics::SamplerState::getConstant(f, out))
 		throw love::Exception("Invalid filter mode: %s", f);
 	return out;
+}
+
+love_FilterMode toCFilterMode(love::graphics::SamplerState::FilterMode f)
+{
+	switch (f)
+	{
+	case love::graphics::SamplerState::FILTER_NEAREST:
+		return LOVE_FILTER_NEAREST;
+	case love::graphics::SamplerState::FILTER_LINEAR:
+	default:
+		return LOVE_FILTER_LINEAR;
+	}
+}
+
+love::graphics::Font::AlignMode toCppAlignMode(love_AlignMode align)
+{
+	switch (align)
+	{
+	case LOVE_ALIGN_LEFT:
+		return love::graphics::Font::ALIGN_LEFT;
+	case LOVE_ALIGN_CENTER:
+		return love::graphics::Font::ALIGN_CENTER;
+	case LOVE_ALIGN_RIGHT:
+		return love::graphics::Font::ALIGN_RIGHT;
+	case LOVE_ALIGN_JUSTIFY:
+		return love::graphics::Font::ALIGN_JUSTIFY;
+	default:
+		throw love::Exception("Invalid enum value: love_AlignMode");
+	}
+}
+
+love::graphics::Graphics::LineStyle toCppLineStyle(love_LineStyle style)
+{
+	switch (style)
+	{
+	case LOVE_LINE_SMOOTH:
+		return love::graphics::Graphics::LINE_SMOOTH;
+	case LOVE_LINE_ROUGH:
+		return love::graphics::Graphics::LINE_ROUGH;
+	default:
+		throw love::Exception("Invalid enum value: love_LineStyle");
+	}
+}
+
+love_LineStyle toCLineStyle(love::graphics::Graphics::LineStyle style)
+{
+	return style == love::graphics::Graphics::LINE_ROUGH ? LOVE_LINE_ROUGH : LOVE_LINE_SMOOTH;
+}
+
+love::graphics::Graphics::LineJoin toCppLineJoin(love_LineJoin join)
+{
+	switch (join)
+	{
+	case LOVE_LINE_JOIN_MITER:
+		return love::graphics::Graphics::LINE_JOIN_MITER;
+	case LOVE_LINE_JOIN_NONE:
+		return love::graphics::Graphics::LINE_JOIN_NONE;
+	case LOVE_LINE_JOIN_BEVEL:
+		return love::graphics::Graphics::LINE_JOIN_BEVEL;
+	default:
+		throw love::Exception("Invalid enum value: love_LineJoin");
+	}
+}
+
+love_LineJoin toCLineJoin(love::graphics::Graphics::LineJoin join)
+{
+	switch (join)
+	{
+	case love::graphics::Graphics::LINE_JOIN_NONE:
+		return LOVE_LINE_JOIN_NONE;
+	case love::graphics::Graphics::LINE_JOIN_BEVEL:
+		return LOVE_LINE_JOIN_BEVEL;
+	case love::graphics::Graphics::LINE_JOIN_MITER:
+	default:
+		return LOVE_LINE_JOIN_MITER;
+	}
+}
+
+love::graphics::Graphics::StackType toCppStackType(love_StackType stack)
+{
+	switch (stack)
+	{
+	case LOVE_STACK_TRANSFORM:
+		return love::graphics::Graphics::STACK_TRANSFORM;
+	case LOVE_STACK_ALL:
+		return love::graphics::Graphics::STACK_ALL;
+	default:
+		throw love::Exception("Invalid enum value: love_StackType");
+	}
+}
+
+love::graphics::CompareMode toCppCompareMode(love_CompareMode cmp)
+{
+	switch (cmp)
+	{
+	case LOVE_COMPARE_LESS:
+		return love::graphics::COMPARE_LESS;
+	case LOVE_COMPARE_LEQUAL:
+		return love::graphics::COMPARE_LEQUAL;
+	case LOVE_COMPARE_EQUAL:
+		return love::graphics::COMPARE_EQUAL;
+	case LOVE_COMPARE_GEQUAL:
+		return love::graphics::COMPARE_GEQUAL;
+	case LOVE_COMPARE_GREATER:
+		return love::graphics::COMPARE_GREATER;
+	case LOVE_COMPARE_NOTEQUAL:
+		return love::graphics::COMPARE_NOTEQUAL;
+	case LOVE_COMPARE_ALWAYS:
+		return love::graphics::COMPARE_ALWAYS;
+	case LOVE_COMPARE_NEVER:
+		return love::graphics::COMPARE_NEVER;
+	default:
+		throw love::Exception("Invalid enum value: love_CompareMode");
+	}
+}
+
+love::graphics::StencilAction toCppStencilAction(love_StencilAction action)
+{
+	switch (action)
+	{
+	case LOVE_STENCIL_KEEP:
+		return love::graphics::STENCIL_KEEP;
+	case LOVE_STENCIL_ZERO:
+		return love::graphics::STENCIL_ZERO;
+	case LOVE_STENCIL_REPLACE:
+		return love::graphics::STENCIL_REPLACE;
+	case LOVE_STENCIL_INCREMENT:
+		return love::graphics::STENCIL_INCREMENT;
+	case LOVE_STENCIL_DECREMENT:
+		return love::graphics::STENCIL_DECREMENT;
+	case LOVE_STENCIL_INCREMENT_WRAP:
+		return love::graphics::STENCIL_INCREMENT_WRAP;
+	case LOVE_STENCIL_DECREMENT_WRAP:
+		return love::graphics::STENCIL_DECREMENT_WRAP;
+	case LOVE_STENCIL_INVERT:
+		return love::graphics::STENCIL_INVERT;
+	default:
+		throw love::Exception("Invalid enum value: love_StencilAction");
+	}
+}
+
+const love::graphics::Shader::UniformInfo *requireUniform(love::graphics::Shader *shader, const char *name)
+{
+	if (name == nullptr)
+		throw love::Exception("Uniform name cannot be NULL.");
+	const auto *info = shader->getUniformInfo(name);
+	if (info == nullptr)
+		throw love::Exception("Shader uniform '%s' does not exist.", name);
+	return info;
+}
+
+int getUniformComponentCount(const love::graphics::Shader::UniformInfo *info)
+{
+	if (info->baseType == love::graphics::Shader::UNIFORM_MATRIX)
+		return static_cast<int>(info->matrix.columns) * static_cast<int>(info->matrix.rows);
+	return std::max(1, info->components);
 }
 
 love::graphics::BlendMode toCppBlendMode(love_BlendMode mode)
@@ -306,6 +465,13 @@ LOVE_API void love_graphics_push(void)
 	});
 }
 
+LOVE_API void love_graphics_push_ex(love_StackType stack)
+{
+	love::runtime::ErrorState::guard([stack]() {
+		requireGraphics()->push(toCppStackType(stack));
+	});
+}
+
 LOVE_API void love_graphics_pop(void)
 {
 	love::runtime::ErrorState::guard([]() {
@@ -331,6 +497,13 @@ LOVE_API void love_graphics_scale(float sx, float sy)
 {
 	love::runtime::ErrorState::guard([sx, sy]() {
 		requireGraphics()->scale(sx, sy);
+	});
+}
+
+LOVE_API void love_graphics_shear(float kx, float ky)
+{
+	love::runtime::ErrorState::guard([kx, ky]() {
+		requireGraphics()->shear(kx, ky);
 	});
 }
 
@@ -368,6 +541,63 @@ LOVE_API love_Color love_graphics_get_background_color(void)
 		love_Color{ 0.0f, 0.0f, 0.0f, 1.0f });
 }
 
+LOVE_API void love_graphics_set_color_mask(uint8_t r, uint8_t g, uint8_t b, uint8_t a)
+{
+	love::runtime::ErrorState::guard([r, g, b, a]() {
+		love::graphics::ColorChannelMask mask;
+		mask.r = r != 0;
+		mask.g = g != 0;
+		mask.b = b != 0;
+		mask.a = a != 0;
+		requireGraphics()->setColorMask(mask);
+	});
+}
+
+LOVE_API void love_graphics_get_color_mask(uint8_t *r, uint8_t *g, uint8_t *b, uint8_t *a)
+{
+	love::runtime::ErrorState::guard([r, g, b, a]() {
+		love::graphics::ColorChannelMask mask = requireGraphics()->getColorMask();
+		if (r != nullptr) *r = mask.r ? 1 : 0;
+		if (g != nullptr) *g = mask.g ? 1 : 0;
+		if (b != nullptr) *b = mask.b ? 1 : 0;
+		if (a != nullptr) *a = mask.a ? 1 : 0;
+	});
+}
+
+LOVE_API void love_graphics_set_stencil_state(love_CompareMode compare, love_StencilAction action, int32_t value, uint32_t read_mask, uint32_t write_mask)
+{
+	love::runtime::ErrorState::guard([compare, action, value, read_mask, write_mask]() {
+		love::graphics::StencilState state;
+		state.compare = toCppCompareMode(compare);
+		state.action = toCppStencilAction(action);
+		state.value = static_cast<int>(value);
+		state.readMask = read_mask;
+		state.writeMask = write_mask;
+		requireGraphics()->setStencilState(state);
+	});
+}
+
+LOVE_API void love_graphics_clear_stencil_state(void)
+{
+	love::runtime::ErrorState::guard([]() {
+		requireGraphics()->setStencilState();
+	});
+}
+
+LOVE_API void love_graphics_set_depth_mode(love_CompareMode compare, uint8_t write)
+{
+	love::runtime::ErrorState::guard([compare, write]() {
+		requireGraphics()->setDepthMode(toCppCompareMode(compare), write != 0);
+	});
+}
+
+LOVE_API void love_graphics_clear_depth_mode(void)
+{
+	love::runtime::ErrorState::guard([]() {
+		requireGraphics()->setDepthMode();
+	});
+}
+
 LOVE_API void love_graphics_set_scissor(int32_t x, int32_t y, int32_t w, int32_t h)
 {
 	love::runtime::ErrorState::guard([x, y, w, h]() {
@@ -390,6 +620,47 @@ LOVE_API void love_graphics_set_line_width(float width)
 	});
 }
 
+LOVE_API float love_graphics_get_line_width(void)
+{
+	return love::runtime::ErrorState::guardReturn<float>(
+		[]() -> float {
+			return requireGraphics()->getLineWidth();
+		},
+		1.0f);
+}
+
+LOVE_API void love_graphics_set_line_style(love_LineStyle style)
+{
+	love::runtime::ErrorState::guard([style]() {
+		requireGraphics()->setLineStyle(toCppLineStyle(style));
+	});
+}
+
+LOVE_API love_LineStyle love_graphics_get_line_style(void)
+{
+	return love::runtime::ErrorState::guardReturn<love_LineStyle>(
+		[]() -> love_LineStyle {
+			return toCLineStyle(requireGraphics()->getLineStyle());
+		},
+		LOVE_LINE_SMOOTH);
+}
+
+LOVE_API void love_graphics_set_line_join(love_LineJoin join)
+{
+	love::runtime::ErrorState::guard([join]() {
+		requireGraphics()->setLineJoin(toCppLineJoin(join));
+	});
+}
+
+LOVE_API love_LineJoin love_graphics_get_line_join(void)
+{
+	return love::runtime::ErrorState::guardReturn<love_LineJoin>(
+		[]() -> love_LineJoin {
+			return toCLineJoin(requireGraphics()->getLineJoin());
+		},
+		LOVE_LINE_JOIN_MITER);
+}
+
 LOVE_API void love_graphics_get_dimensions(int32_t *w, int32_t *h)
 {
 	love::runtime::ErrorState::guard([w, h]() {
@@ -406,6 +677,15 @@ LOVE_API void love_graphics_get_pixel_dimensions(int32_t *w, int32_t *h)
 		if (w != nullptr) *w = static_cast<int32_t>(gfx->getPixelWidth());
 		if (h != nullptr) *h = static_cast<int32_t>(gfx->getPixelHeight());
 	});
+}
+
+LOVE_API float love_graphics_get_dpi_scale(void)
+{
+	return love::runtime::ErrorState::guardReturn<float>(
+		[]() -> float {
+			return static_cast<float>(requireGraphics()->getScreenDPIScale());
+		},
+		1.0f);
 }
 
 LOVE_API void love_graphics_set_default_filter_enum(love_FilterMode min_filter, love_FilterMode mag_filter, float anisotropy)
@@ -723,6 +1003,21 @@ LOVE_API void love_graphics_set_render_targets(const love_RenderTargetDesc *targ
 	});
 }
 
+LOVE_API love_Texture *love_graphics_get_canvas(void)
+{
+	return love::runtime::ErrorState::guardReturn<love_Texture *>(
+		[]() -> love_Texture * {
+			auto rts = requireGraphics()->getRenderTargets();
+			if (rts.colors.empty() || rts.colors[0].texture == nullptr)
+				return nullptr;
+			auto *tex = rts.colors[0].texture;
+			tex->retain();
+			trackNewObject(tex);
+			return reinterpret_cast<love_Texture *>(static_cast<love::Object *>(tex));
+		},
+		nullptr);
+}
+
 LOVE_API void love_texture_get_dimensions(love_Texture *tex, int32_t *w, int32_t *h)
 {
 	love::runtime::ErrorState::guard([tex, w, h]() {
@@ -732,6 +1027,41 @@ LOVE_API void love_texture_get_dimensions(love_Texture *tex, int32_t *w, int32_t
 		if (w != nullptr) *w = static_cast<int32_t>(t->getWidth());
 		if (h != nullptr) *h = static_cast<int32_t>(t->getHeight());
 	});
+}
+
+LOVE_API void love_texture_get_pixel_dimensions(love_Texture *tex, int32_t *w, int32_t *h)
+{
+	love::runtime::ErrorState::guard([tex, w, h]() {
+		if (tex == nullptr)
+			throw love::Exception("Texture cannot be NULL.");
+		auto *t = static_cast<love::graphics::Texture *>(reinterpret_cast<love::Object *>(tex));
+		if (w != nullptr) *w = static_cast<int32_t>(t->getPixelWidth());
+		if (h != nullptr) *h = static_cast<int32_t>(t->getPixelHeight());
+	});
+}
+
+LOVE_API float love_texture_get_dpi_scale(love_Texture *tex)
+{
+	return love::runtime::ErrorState::guardReturn<float>(
+		[tex]() -> float {
+			if (tex == nullptr)
+				throw love::Exception("Texture cannot be NULL.");
+			auto *t = static_cast<love::graphics::Texture *>(reinterpret_cast<love::Object *>(tex));
+			return t->getDPIScale();
+		},
+		1.0f);
+}
+
+LOVE_API uint8_t love_texture_is_canvas(love_Texture *tex)
+{
+	return love::runtime::ErrorState::guardReturn<uint8_t>(
+		[tex]() -> uint8_t {
+			if (tex == nullptr)
+				throw love::Exception("Texture cannot be NULL.");
+			auto *t = static_cast<love::graphics::Texture *>(reinterpret_cast<love::Object *>(tex));
+			return t->isRenderTarget() ? 1 : 0;
+		},
+		0);
 }
 
 LOVE_API void love_texture_set_filter_enum(love_Texture *tex, love_FilterMode min_f, love_FilterMode mag_f, float anisotropy)
@@ -953,12 +1283,51 @@ LOVE_API love_Font *love_graphics_new_font(const char *path, float size)
 		nullptr);
 }
 
+LOVE_API love_Font *love_graphics_new_default_font(float size)
+{
+	return love::runtime::ErrorState::guardReturn<love_Font *>(
+		[size]() -> love_Font * {
+			int sz = size > 0.0f ? static_cast<int>(size) : 13;
+			love::graphics::Font *font = trackNewObject(love::runtime::newDefaultFont(sz));
+			return reinterpret_cast<love_Font *>(static_cast<love::Object *>(font));
+		},
+		nullptr);
+}
+
+LOVE_API love_Font *love_graphics_new_image_font(const char *path, const char *glyphs, int32_t extraspacing, float dpiscale)
+{
+	return love::runtime::ErrorState::guardReturn<love_Font *>(
+		[path, glyphs, extraspacing, dpiscale]() -> love_Font * {
+			if (path == nullptr || glyphs == nullptr)
+				throw love::Exception("ImageFont path and glyphs cannot be NULL.");
+			float dpi = dpiscale > 0.0f ? dpiscale : 1.0f;
+			love::graphics::Font *font = trackNewObject(love::runtime::newImageFont(path, glyphs, extraspacing, dpi));
+			return reinterpret_cast<love_Font *>(static_cast<love::Object *>(font));
+		},
+		nullptr);
+}
+
 LOVE_API void love_graphics_set_font(love_Font *font)
 {
 	love::runtime::ErrorState::guard([font]() {
 		auto *f = static_cast<love::graphics::Font *>(reinterpret_cast<love::Object *>(font));
 		requireGraphics()->setFont(f);
 	});
+}
+
+LOVE_API love_Font *love_graphics_get_font(void)
+{
+	return love::runtime::ErrorState::guardReturn<love_Font *>(
+		[]() -> love_Font * {
+			auto *f = requireGraphics()->getFont();
+			if (f != nullptr)
+			{
+				f->retain();
+				trackNewObject(f);
+			}
+			return reinterpret_cast<love_Font *>(static_cast<love::Object *>(f));
+		},
+		nullptr);
 }
 
 LOVE_API void love_graphics_print(const char *text, float x, float y)
@@ -982,6 +1351,30 @@ LOVE_API void love_graphics_print_n(const char *text, size_t len, float x, float
 		love::Matrix4 m;
 		m.setTransformation(x, y, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f);
 		requireGraphics()->print(cstr, m);
+	});
+}
+
+LOVE_API void love_graphics_printf(const char *text, float x, float y, float limit, love_AlignMode align)
+{
+	if (text == nullptr)
+		return;
+	love::runtime::ErrorState::guard([text, x, y, limit, align]() {
+		std::vector<love::font::ColoredString> cstr = { { text, love::Colorf(1.0f, 1.0f, 1.0f, 1.0f) } };
+		love::Matrix4 m;
+		m.setTransformation(x, y, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+		requireGraphics()->printf(cstr, limit, toCppAlignMode(align), m);
+	});
+}
+
+LOVE_API void love_graphics_printf_n(const char *text, size_t len, float x, float y, float limit, love_AlignMode align)
+{
+	if (text == nullptr)
+		return;
+	love::runtime::ErrorState::guard([text, len, x, y, limit, align]() {
+		std::vector<love::font::ColoredString> cstr = { { std::string(text, len), love::Colorf(1.0f, 1.0f, 1.0f, 1.0f) } };
+		love::Matrix4 m;
+		m.setTransformation(x, y, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f);
+		requireGraphics()->printf(cstr, limit, toCppAlignMode(align), m);
 	});
 }
 
@@ -1021,6 +1414,201 @@ LOVE_API float love_font_get_width_n(love_Font *font, const char *text, size_t l
 		0.0f);
 }
 
+LOVE_API int32_t love_font_get_ascent(love_Font *font)
+{
+	return love::runtime::ErrorState::guardReturn<int32_t>(
+		[font]() -> int32_t {
+			if (font == nullptr)
+				throw love::Exception("Font cannot be NULL.");
+			return static_cast<int32_t>(static_cast<love::graphics::Font *>(reinterpret_cast<love::Object *>(font))->getAscent());
+		},
+		0);
+}
+
+LOVE_API int32_t love_font_get_descent(love_Font *font)
+{
+	return love::runtime::ErrorState::guardReturn<int32_t>(
+		[font]() -> int32_t {
+			if (font == nullptr)
+				throw love::Exception("Font cannot be NULL.");
+			return static_cast<int32_t>(static_cast<love::graphics::Font *>(reinterpret_cast<love::Object *>(font))->getDescent());
+		},
+		0);
+}
+
+LOVE_API float love_font_get_baseline(love_Font *font)
+{
+	return love::runtime::ErrorState::guardReturn<float>(
+		[font]() -> float {
+			if (font == nullptr)
+				throw love::Exception("Font cannot be NULL.");
+			return static_cast<love::graphics::Font *>(reinterpret_cast<love::Object *>(font))->getBaseline();
+		},
+		0.0f);
+}
+
+LOVE_API float love_font_get_line_height(love_Font *font)
+{
+	return love::runtime::ErrorState::guardReturn<float>(
+		[font]() -> float {
+			if (font == nullptr)
+				throw love::Exception("Font cannot be NULL.");
+			return static_cast<love::graphics::Font *>(reinterpret_cast<love::Object *>(font))->getLineHeight();
+		},
+		1.0f);
+}
+
+LOVE_API void love_font_set_line_height(love_Font *font, float height)
+{
+	love::runtime::ErrorState::guard([font, height]() {
+		if (font == nullptr)
+			throw love::Exception("Font cannot be NULL.");
+		static_cast<love::graphics::Font *>(reinterpret_cast<love::Object *>(font))->setLineHeight(height);
+	});
+}
+
+LOVE_API float love_font_get_dpi_scale(love_Font *font)
+{
+	return love::runtime::ErrorState::guardReturn<float>(
+		[font]() -> float {
+			if (font == nullptr)
+				throw love::Exception("Font cannot be NULL.");
+			return static_cast<love::graphics::Font *>(reinterpret_cast<love::Object *>(font))->getDPIScale();
+		},
+		1.0f);
+}
+
+LOVE_API uint8_t love_font_has_glyphs(love_Font *font, const char *text)
+{
+	return love::runtime::ErrorState::guardReturn<uint8_t>(
+		[font, text]() -> uint8_t {
+			if (font == nullptr)
+				throw love::Exception("Font cannot be NULL.");
+			auto *f = static_cast<love::graphics::Font *>(reinterpret_cast<love::Object *>(font));
+			return f->hasGlyphs(text != nullptr ? std::string(text) : std::string()) ? 1 : 0;
+		},
+		0);
+}
+
+LOVE_API float love_font_get_kerning(love_Font *font, const char *leftchar, const char *rightchar)
+{
+	return love::runtime::ErrorState::guardReturn<float>(
+		[font, leftchar, rightchar]() -> float {
+			if (font == nullptr)
+				throw love::Exception("Font cannot be NULL.");
+			auto *f = static_cast<love::graphics::Font *>(reinterpret_cast<love::Object *>(font));
+			return f->getKerning(
+				leftchar != nullptr ? std::string(leftchar) : std::string(),
+				rightchar != nullptr ? std::string(rightchar) : std::string());
+		},
+		0.0f);
+}
+
+LOVE_API float love_font_get_wrap(love_Font *font, const char *text, float wraplimit, char ***out_lines, size_t *out_line_count)
+{
+	return love::runtime::ErrorState::guardReturn<float>(
+		[font, text, wraplimit, out_lines, out_line_count]() -> float {
+			if (font == nullptr)
+				throw love::Exception("Font cannot be NULL.");
+			auto *f = static_cast<love::graphics::Font *>(reinterpret_cast<love::Object *>(font));
+			std::vector<love::font::ColoredString> cstr = { { text != nullptr ? std::string(text) : std::string(), love::Colorf(1.0f, 1.0f, 1.0f, 1.0f) } };
+			std::vector<std::string> lines;
+			std::vector<float> widths;
+			f->getWrap(cstr, wraplimit, lines, &widths);
+
+			float maxWidth = 0.0f;
+			for (float w : widths)
+				maxWidth = std::max(maxWidth, w);
+
+			if (out_line_count != nullptr)
+				*out_line_count = lines.size();
+
+			if (out_lines != nullptr)
+			{
+				if (lines.empty())
+				{
+					*out_lines = nullptr;
+				}
+				else
+				{
+					char **arr = static_cast<char **>(std::malloc(lines.size() * sizeof(char *)));
+					if (arr == nullptr)
+						throw love::Exception("Out of memory.");
+					for (size_t i = 0; i < lines.size(); ++i)
+					{
+						size_t len = lines[i].size();
+						arr[i] = static_cast<char *>(std::malloc(len + 1));
+						if (arr[i] == nullptr)
+						{
+							for (size_t j = 0; j < i; ++j)
+								std::free(arr[j]);
+							std::free(arr);
+							throw love::Exception("Out of memory.");
+						}
+						std::memcpy(arr[i], lines[i].c_str(), len + 1);
+					}
+					*out_lines = arr;
+				}
+			}
+			return maxWidth;
+		},
+		0.0f);
+}
+
+LOVE_API void love_font_free_wrap(char **lines, size_t line_count)
+{
+	if (lines == nullptr)
+		return;
+	for (size_t i = 0; i < line_count; ++i)
+		std::free(lines[i]);
+	std::free(lines);
+}
+
+LOVE_API void love_font_set_filter_enum(love_Font *font, love_FilterMode min_f, love_FilterMode mag_f, float anisotropy)
+{
+	love::runtime::ErrorState::guard([font, min_f, mag_f, anisotropy]() {
+		if (font == nullptr)
+			throw love::Exception("Font cannot be NULL.");
+		auto *f = static_cast<love::graphics::Font *>(reinterpret_cast<love::Object *>(font));
+		love::graphics::SamplerState s = f->getSamplerState();
+		s.minFilter = toCppFilterMode(min_f);
+		s.magFilter = toCppFilterMode(mag_f);
+		s.maxAnisotropy = anisotropy > 0.0f ? anisotropy : 1.0f;
+		f->setSamplerState(s);
+	});
+}
+
+LOVE_API void love_font_get_filter_enum(love_Font *font, love_FilterMode *out_min, love_FilterMode *out_mag, float *out_anisotropy)
+{
+	love::runtime::ErrorState::guard([font, out_min, out_mag, out_anisotropy]() {
+		if (font == nullptr)
+			throw love::Exception("Font cannot be NULL.");
+		auto *f = static_cast<love::graphics::Font *>(reinterpret_cast<love::Object *>(font));
+		const love::graphics::SamplerState &s = f->getSamplerState();
+		if (out_min != nullptr) *out_min = toCFilterMode(s.minFilter);
+		if (out_mag != nullptr) *out_mag = toCFilterMode(s.magFilter);
+		if (out_anisotropy != nullptr) *out_anisotropy = s.maxAnisotropy;
+	});
+}
+
+LOVE_API void love_font_set_fallbacks(love_Font *font, love_Font *const *fallbacks, size_t count)
+{
+	love::runtime::ErrorState::guard([font, fallbacks, count]() {
+		if (font == nullptr)
+			throw love::Exception("Font cannot be NULL.");
+		auto *f = static_cast<love::graphics::Font *>(reinterpret_cast<love::Object *>(font));
+		std::vector<love::graphics::Font *> vec;
+		vec.reserve(count);
+		for (size_t i = 0; i < count; ++i)
+		{
+			if (fallbacks[i] == nullptr)
+				throw love::Exception("Fallback Font cannot be NULL.");
+			vec.push_back(static_cast<love::graphics::Font *>(reinterpret_cast<love::Object *>(fallbacks[i])));
+		}
+		f->setFallbacks(vec);
+	});
+}
+
 LOVE_API love_Shader *love_graphics_new_shader(const char *vs, const char *fs)
 {
 	return love::runtime::ErrorState::guardReturn<love_Shader *>(
@@ -1043,6 +1631,142 @@ LOVE_API void love_graphics_set_shader(love_Shader *shader)
 		auto *s = static_cast<love::graphics::Shader *>(reinterpret_cast<love::Object *>(shader));
 		gfx->setShader(s);
 	});
+}
+
+LOVE_API love_Shader *love_graphics_get_shader(void)
+{
+	return love::runtime::ErrorState::guardReturn<love_Shader *>(
+		[]() -> love_Shader * {
+			auto *s = requireGraphics()->getShader();
+			if (s != nullptr)
+			{
+				s->retain();
+				trackNewObject(s);
+			}
+			return reinterpret_cast<love_Shader *>(static_cast<love::Object *>(s));
+		},
+		nullptr);
+}
+
+LOVE_API void love_shader_send_float(love_Shader *shader, const char *name, float value)
+{
+	love_shader_send_floats(shader, name, &value, 1);
+}
+
+LOVE_API void love_shader_send_floats(love_Shader *shader, const char *name, const float *values, size_t count)
+{
+	love::runtime::ErrorState::guard([shader, name, values, count]() {
+		if (shader == nullptr || values == nullptr)
+			throw love::Exception("Shader and values cannot be NULL.");
+		auto *s = static_cast<love::graphics::Shader *>(reinterpret_cast<love::Object *>(shader));
+		const auto *info = requireUniform(s, name);
+		if (info->baseType != love::graphics::Shader::UNIFORM_FLOAT && info->baseType != love::graphics::Shader::UNIFORM_MATRIX)
+			throw love::Exception("Uniform '%s' is not a float or matrix uniform.", name);
+		int comps = getUniformComponentCount(info);
+		size_t maxFloats = static_cast<size_t>(info->count) * static_cast<size_t>(comps);
+		size_t toCopy = std::min(count, maxFloats);
+		std::memcpy(info->floats, values, toCopy * sizeof(float));
+		int updateCount = std::max(1, std::min(info->count, static_cast<int>((toCopy + comps - 1) / comps)));
+		s->updateUniform(info, updateCount);
+	});
+}
+
+LOVE_API void love_shader_send_int(love_Shader *shader, const char *name, int32_t value)
+{
+	love_shader_send_ints(shader, name, &value, 1);
+}
+
+LOVE_API void love_shader_send_ints(love_Shader *shader, const char *name, const int32_t *values, size_t count)
+{
+	love::runtime::ErrorState::guard([shader, name, values, count]() {
+		if (shader == nullptr || values == nullptr)
+			throw love::Exception("Shader and values cannot be NULL.");
+		auto *s = static_cast<love::graphics::Shader *>(reinterpret_cast<love::Object *>(shader));
+		const auto *info = requireUniform(s, name);
+		if (info->baseType != love::graphics::Shader::UNIFORM_INT && info->baseType != love::graphics::Shader::UNIFORM_BOOL)
+			throw love::Exception("Uniform '%s' is not an int or bool uniform.", name);
+		int comps = getUniformComponentCount(info);
+		size_t maxInts = static_cast<size_t>(info->count) * static_cast<size_t>(comps);
+		size_t toCopy = std::min(count, maxInts);
+		for (size_t i = 0; i < toCopy; ++i)
+			info->ints[i] = static_cast<int>(values[i]);
+		int updateCount = std::max(1, std::min(info->count, static_cast<int>((toCopy + comps - 1) / comps)));
+		s->updateUniform(info, updateCount);
+	});
+}
+
+LOVE_API void love_shader_send_uint(love_Shader *shader, const char *name, uint32_t value)
+{
+	love_shader_send_uints(shader, name, &value, 1);
+}
+
+LOVE_API void love_shader_send_uints(love_Shader *shader, const char *name, const uint32_t *values, size_t count)
+{
+	love::runtime::ErrorState::guard([shader, name, values, count]() {
+		if (shader == nullptr || values == nullptr)
+			throw love::Exception("Shader and values cannot be NULL.");
+		auto *s = static_cast<love::graphics::Shader *>(reinterpret_cast<love::Object *>(shader));
+		const auto *info = requireUniform(s, name);
+		if (info->baseType != love::graphics::Shader::UNIFORM_UINT)
+			throw love::Exception("Uniform '%s' is not an unsigned int uniform.", name);
+		int comps = getUniformComponentCount(info);
+		size_t maxUints = static_cast<size_t>(info->count) * static_cast<size_t>(comps);
+		size_t toCopy = std::min(count, maxUints);
+		for (size_t i = 0; i < toCopy; ++i)
+			info->uints[i] = static_cast<unsigned int>(values[i]);
+		int updateCount = std::max(1, std::min(info->count, static_cast<int>((toCopy + comps - 1) / comps)));
+		s->updateUniform(info, updateCount);
+	});
+}
+
+LOVE_API void love_shader_send_texture(love_Shader *shader, const char *name, love_Texture *tex)
+{
+	love_shader_send_textures(shader, name, &tex, 1);
+}
+
+LOVE_API void love_shader_send_textures(love_Shader *shader, const char *name, love_Texture *const *textures, size_t count)
+{
+	love::runtime::ErrorState::guard([shader, name, textures, count]() {
+		if (shader == nullptr || textures == nullptr || count == 0)
+			throw love::Exception("Shader and textures cannot be NULL.");
+		auto *s = static_cast<love::graphics::Shader *>(reinterpret_cast<love::Object *>(shader));
+		const auto *info = requireUniform(s, name);
+		std::vector<love::graphics::Texture *> vec;
+		vec.reserve(count);
+		for (size_t i = 0; i < count; ++i)
+		{
+			if (textures[i] == nullptr)
+				throw love::Exception("Texture cannot be NULL.");
+			vec.push_back(static_cast<love::graphics::Texture *>(reinterpret_cast<love::Object *>(textures[i])));
+		}
+		s->sendTextures(info, vec.data(), static_cast<int>(vec.size()));
+	});
+}
+
+LOVE_API uint8_t love_shader_has_uniform(love_Shader *shader, const char *name)
+{
+	return love::runtime::ErrorState::guardReturn<uint8_t>(
+		[shader, name]() -> uint8_t {
+			if (shader == nullptr || name == nullptr)
+				return 0;
+			auto *s = static_cast<love::graphics::Shader *>(reinterpret_cast<love::Object *>(shader));
+			return s->hasUniform(name) ? 1 : 0;
+		},
+		0);
+}
+
+LOVE_API const char *love_shader_get_warnings(love_Shader *shader)
+{
+	return love::runtime::ErrorState::guardReturn<const char *>(
+		[shader]() -> const char * {
+			if (shader == nullptr)
+				throw love::Exception("Shader cannot be NULL.");
+			thread_local std::string warnings;
+			auto *s = static_cast<love::graphics::Shader *>(reinterpret_cast<love::Object *>(shader));
+			warnings = s->getWarnings();
+			return warnings.c_str();
+		},
+		"");
 }
 
 LOVE_API love_SpriteBatch *love_graphics_new_sprite_batch(love_Texture *tex, int32_t max_sprites)
@@ -1099,6 +1823,19 @@ LOVE_API void love_sprite_batch_set(love_SpriteBatch *batch, uint32_t index, flo
 	});
 }
 
+LOVE_API void love_sprite_batch_set_quad(love_SpriteBatch *batch, uint32_t index, love_Quad *quad, float x, float y, float r, float sx, float sy, float ox, float oy, float kx, float ky)
+{
+	love::runtime::ErrorState::guard([batch, index, quad, x, y, r, sx, sy, ox, oy, kx, ky]() {
+		if (batch == nullptr || quad == nullptr)
+			throw love::Exception("SpriteBatch and Quad cannot be NULL.");
+		auto *sb = static_cast<love::graphics::SpriteBatch *>(reinterpret_cast<love::Object *>(batch));
+		auto *q = static_cast<love::graphics::Quad *>(reinterpret_cast<love::Object *>(quad));
+		love::Matrix4 m;
+		m.setTransformation(x, y, r, sx, sy, ox, oy, kx, ky);
+		sb->add(q, m, static_cast<int>(index));
+	});
+}
+
 LOVE_API void love_sprite_batch_set_color(love_SpriteBatch *batch, float r, float g, float b, float a)
 {
 	love::runtime::ErrorState::guard([batch, r, g, b, a]() {
@@ -1125,6 +1862,57 @@ LOVE_API void love_sprite_batch_clear(love_SpriteBatch *batch)
 			throw love::Exception("SpriteBatch cannot be NULL.");
 		static_cast<love::graphics::SpriteBatch *>(reinterpret_cast<love::Object *>(batch))->clear();
 	});
+}
+
+LOVE_API int32_t love_sprite_batch_get_count(love_SpriteBatch *batch)
+{
+	return love::runtime::ErrorState::guardReturn<int32_t>(
+		[batch]() -> int32_t {
+			if (batch == nullptr)
+				throw love::Exception("SpriteBatch cannot be NULL.");
+			return static_cast<int32_t>(static_cast<love::graphics::SpriteBatch *>(reinterpret_cast<love::Object *>(batch))->getCount());
+		},
+		0);
+}
+
+LOVE_API int32_t love_sprite_batch_get_buffer_size(love_SpriteBatch *batch)
+{
+	return love::runtime::ErrorState::guardReturn<int32_t>(
+		[batch]() -> int32_t {
+			if (batch == nullptr)
+				throw love::Exception("SpriteBatch cannot be NULL.");
+			return static_cast<int32_t>(static_cast<love::graphics::SpriteBatch *>(reinterpret_cast<love::Object *>(batch))->getBufferSize());
+		},
+		0);
+}
+
+LOVE_API void love_sprite_batch_set_texture(love_SpriteBatch *batch, love_Texture *tex)
+{
+	love::runtime::ErrorState::guard([batch, tex]() {
+		if (batch == nullptr || tex == nullptr)
+			throw love::Exception("SpriteBatch and Texture cannot be NULL.");
+		auto *sb = static_cast<love::graphics::SpriteBatch *>(reinterpret_cast<love::Object *>(batch));
+		auto *t = static_cast<love::graphics::Texture *>(reinterpret_cast<love::Object *>(tex));
+		sb->setTexture(t);
+	});
+}
+
+LOVE_API love_Texture *love_sprite_batch_get_texture(love_SpriteBatch *batch)
+{
+	return love::runtime::ErrorState::guardReturn<love_Texture *>(
+		[batch]() -> love_Texture * {
+			if (batch == nullptr)
+				throw love::Exception("SpriteBatch cannot be NULL.");
+			auto *sb = static_cast<love::graphics::SpriteBatch *>(reinterpret_cast<love::Object *>(batch));
+			auto *t = sb->getTexture();
+			if (t != nullptr)
+			{
+				t->retain();
+				trackNewObject(t);
+			}
+			return reinterpret_cast<love_Texture *>(static_cast<love::Object *>(t));
+		},
+		nullptr);
 }
 
 LOVE_API love_ImageData *love_image_new_image_data(const char *path)

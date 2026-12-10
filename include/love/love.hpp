@@ -284,6 +284,79 @@ enum class JoystickHat : int32_t
 	LeftDown  = LOVE_HAT_LEFTDOWN
 };
 
+enum class AlignMode : int32_t
+{
+	Left    = LOVE_ALIGN_LEFT,
+	Center  = LOVE_ALIGN_CENTER,
+	Right   = LOVE_ALIGN_RIGHT,
+	Justify = LOVE_ALIGN_JUSTIFY
+};
+
+enum class LineStyle : int32_t
+{
+	Smooth = LOVE_LINE_SMOOTH,
+	Rough  = LOVE_LINE_ROUGH
+};
+
+enum class LineJoin : int32_t
+{
+	Miter = LOVE_LINE_JOIN_MITER,
+	None  = LOVE_LINE_JOIN_NONE,
+	Bevel = LOVE_LINE_JOIN_BEVEL
+};
+
+enum class StackType : int32_t
+{
+	Transform = LOVE_STACK_TRANSFORM,
+	All       = LOVE_STACK_ALL
+};
+
+enum class CompareMode : int32_t
+{
+	Less    = LOVE_COMPARE_LESS,
+	LEqual  = LOVE_COMPARE_LEQUAL,
+	Equal   = LOVE_COMPARE_EQUAL,
+	GEqual  = LOVE_COMPARE_GEQUAL,
+	Greater = LOVE_COMPARE_GREATER,
+	NotEqual = LOVE_COMPARE_NOTEQUAL,
+	Always  = LOVE_COMPARE_ALWAYS,
+	Never   = LOVE_COMPARE_NEVER
+};
+
+enum class StencilAction : int32_t
+{
+	Keep          = LOVE_STENCIL_KEEP,
+	Zero          = LOVE_STENCIL_ZERO,
+	Replace       = LOVE_STENCIL_REPLACE,
+	Increment     = LOVE_STENCIL_INCREMENT,
+	Decrement     = LOVE_STENCIL_DECREMENT,
+	IncrementWrap = LOVE_STENCIL_INCREMENT_WRAP,
+	DecrementWrap = LOVE_STENCIL_DECREMENT_WRAP,
+	Invert        = LOVE_STENCIL_INVERT
+};
+
+enum class SourceUnit : int32_t
+{
+	Seconds = LOVE_SOURCE_UNIT_SECONDS,
+	Samples = LOVE_SOURCE_UNIT_SAMPLES
+};
+
+enum class FileType : int32_t
+{
+	File      = LOVE_FILETYPE_FILE,
+	Directory = LOVE_FILETYPE_DIRECTORY,
+	Symlink   = LOVE_FILETYPE_SYMLINK,
+	Other     = LOVE_FILETYPE_OTHER
+};
+
+struct FileInfo
+{
+	int64_t size = -1;
+	int64_t modtime = -1;
+	FileType type = FileType::Other;
+	bool readonly = false;
+};
+
 template <typename T>
 class Ref
 {
@@ -383,6 +456,16 @@ struct Texture : Ref<love_Texture>
 		return h;
 	}
 
+	Vector2 getPixelDimensions() const
+	{
+		int32_t w = 0, h = 0;
+		love_texture_get_pixel_dimensions(p_, &w, &h);
+		return {static_cast<float>(w), static_cast<float>(h)};
+	}
+
+	float getDPIScale() const { return love_texture_get_dpi_scale(p_); }
+	bool isCanvas() const { return love_texture_is_canvas(p_) != 0; }
+
 	void setFilter(FilterMode minF, FilterMode magF, float aniso = 1.0f)
 	{
 		love_texture_set_filter_enum(p_, static_cast<love_FilterMode>(minF), static_cast<love_FilterMode>(magF), aniso);
@@ -408,11 +491,70 @@ struct Font : Ref<love_Font>
 
 	float getHeight() const { return love_font_get_height(p_); }
 	float getWidth(std::string_view s) const { return love_font_get_width_n(p_, s.data(), s.size()); }
+	int32_t getAscent() const { return love_font_get_ascent(p_); }
+	int32_t getDescent() const { return love_font_get_descent(p_); }
+	float getBaseline() const { return love_font_get_baseline(p_); }
+	float getLineHeight() const { return love_font_get_line_height(p_); }
+	void setLineHeight(float height) { love_font_set_line_height(p_, height); }
+	float getDPIScale() const { return love_font_get_dpi_scale(p_); }
+	bool hasGlyphs(std::string_view s) const { return love_font_has_glyphs(p_, std::string(s).c_str()) != 0; }
+	float getKerning(std::string_view left, std::string_view right) const
+	{
+		return love_font_get_kerning(p_, std::string(left).c_str(), std::string(right).c_str());
+	}
+	float getWrap(std::string_view text, float wraplimit, std::vector<std::string> *outLines = nullptr) const
+	{
+		char **lines = nullptr;
+		size_t count = 0;
+		float w = love_font_get_wrap(p_, std::string(text).c_str(), wraplimit, outLines ? &lines : nullptr, outLines ? &count : nullptr);
+		if (outLines && lines)
+		{
+			outLines->clear();
+			outLines->reserve(count);
+			for (size_t i = 0; i < count; ++i)
+				outLines->emplace_back(lines[i] ? lines[i] : "");
+			love_font_free_wrap(lines, count);
+		}
+		return w;
+	}
+	void setFilter(FilterMode minF, FilterMode magF, float aniso = 1.0f)
+	{
+		love_font_set_filter_enum(p_, static_cast<love_FilterMode>(minF), static_cast<love_FilterMode>(magF), aniso);
+	}
+	void getFilter(FilterMode &minF, FilterMode &magF, float &aniso) const
+	{
+		love_FilterMode cmin = LOVE_FILTER_DEFAULT, cmag = LOVE_FILTER_DEFAULT;
+		love_font_get_filter_enum(p_, &cmin, &cmag, &aniso);
+		minF = static_cast<FilterMode>(cmin);
+		magF = static_cast<FilterMode>(cmag);
+	}
+	void setFallbacks(const std::vector<Font> &fallbacks)
+	{
+		std::vector<love_Font *> raw;
+		raw.reserve(fallbacks.size());
+		for (const auto &f : fallbacks)
+			raw.push_back(f.raw());
+		love_font_set_fallbacks(p_, raw.data(), raw.size());
+	}
 };
 
 struct Shader : Ref<love_Shader>
 {
 	using Ref::Ref;
+
+	void send(const char *name, float v) { love_shader_send_float(p_, name, v); }
+	void send(const char *name, const float *v, size_t count) { love_shader_send_floats(p_, name, v, count); }
+	void send(const char *name, int32_t v) { love_shader_send_int(p_, name, v); }
+	void send(const char *name, const int32_t *v, size_t count) { love_shader_send_ints(p_, name, v, count); }
+	void send(const char *name, uint32_t v) { love_shader_send_uint(p_, name, v); }
+	void send(const char *name, const uint32_t *v, size_t count) { love_shader_send_uints(p_, name, v, count); }
+	void send(const char *name, const Texture &t) { love_shader_send_texture(p_, name, t.raw()); }
+	bool hasUniform(const char *name) const { return love_shader_has_uniform(p_, name) != 0; }
+	std::string getWarnings() const
+	{
+		const char *w = love_shader_get_warnings(p_);
+		return w ? std::string(w) : std::string();
+	}
 };
 
 struct SpriteBatch : Ref<love_SpriteBatch>
@@ -434,9 +576,18 @@ struct SpriteBatch : Ref<love_SpriteBatch>
 		love_sprite_batch_set(p_, index, x, y, r, sx, sy, ox, oy, kx, ky);
 	}
 
+	void set(uint32_t index, const Quad &q, float x, float y, float r = 0.0f, float sx = 1.0f, float sy = 1.0f, float ox = 0.0f, float oy = 0.0f, float kx = 0.0f, float ky = 0.0f)
+	{
+		love_sprite_batch_set_quad(p_, index, q.raw(), x, y, r, sx, sy, ox, oy, kx, ky);
+	}
+
 	void setColor(Color c) { love_sprite_batch_set_color(p_, c.r, c.g, c.b, c.a); }
 	void flush() { love_sprite_batch_flush(p_); }
 	void clear() { love_sprite_batch_clear(p_); }
+	int32_t getCount() const { return love_sprite_batch_get_count(p_); }
+	int32_t getBufferSize() const { return love_sprite_batch_get_buffer_size(p_); }
+	void setTexture(const Texture &t) { love_sprite_batch_set_texture(p_, t.raw()); }
+	Texture getTexture() const { return Texture(love_sprite_batch_get_texture(p_)); }
 };
 
 struct Source : Ref<love_Source>
@@ -445,10 +596,24 @@ struct Source : Ref<love_Source>
 
 	bool play() { return love_source_play(p_) != 0; }
 	void stop() { love_source_stop(p_); }
+	void pause() { love_source_pause(p_); }
 	void setVolume(float v) { love_source_set_volume(p_, v); }
+	float getVolume() const { return love_source_get_volume(p_); }
 	void setPitch(float pitch) { love_source_set_pitch(p_, pitch); }
+	float getPitch() const { return love_source_get_pitch(p_); }
 	void setLooping(bool l) { love_source_set_looping(p_, l ? 1 : 0); }
+	bool isLooping() const { return love_source_is_looping(p_) != 0; }
 	bool isPlaying() const { return love_source_is_playing(p_) != 0; }
+	double tell(SourceUnit unit = SourceUnit::Seconds) const { return love_source_tell(p_, static_cast<love_SourceUnit>(unit)); }
+	void seek(double offset, SourceUnit unit = SourceUnit::Seconds) { love_source_seek(p_, offset, static_cast<love_SourceUnit>(unit)); }
+	double getDuration(SourceUnit unit = SourceUnit::Seconds) const { return love_source_get_duration(p_, static_cast<love_SourceUnit>(unit)); }
+	Source clone() const { return Source(detail::check_ptr(love_source_clone(p_))); }
+	void setPosition(float x, float y, float z) { love_source_set_position(p_, x, y, z); }
+	void getPosition(float &x, float &y, float &z) const { love_source_get_position(p_, &x, &y, &z); }
+	void setVelocity(float x, float y, float z) { love_source_set_velocity(p_, x, y, z); }
+	void getVelocity(float &x, float &y, float &z) const { love_source_get_velocity(p_, &x, &y, &z); }
+	void setRelative(bool rel) { love_source_set_relative(p_, rel ? 1 : 0); }
+	bool isRelative() const { return love_source_is_relative(p_) != 0; }
 };
 
 struct File : Ref<love_File>
@@ -457,6 +622,13 @@ struct File : Ref<love_File>
 
 	bool open(FileMode mode) { return love_file_open_enum(p_, static_cast<love_FileMode>(mode)) != 0; }
 	void close() { love_file_close(p_); }
+	bool isOpen() const { return love_file_is_open(p_) != 0; }
+	bool isEOF() const { return love_file_is_eof(p_) != 0; }
+	bool write(const void *data, size_t size) { return love_file_write(p_, data, size) != 0; }
+	bool flush() { return love_file_flush(p_) != 0; }
+	bool seek(int64_t pos) { return love_file_seek(p_, pos) != 0; }
+	int64_t tell() const { return love_file_tell(p_); }
+	FileMode getMode() const { return static_cast<FileMode>(love_file_get_mode(p_)); }
 	int64_t getSize() const { return love_file_get_size(p_); }
 	const char *getFilename() const { return love_file_get_filename(p_); }
 };
@@ -468,6 +640,9 @@ struct FileData : Ref<love_FileData>
 	const void *getData() const { return love_file_data_get_data(p_); }
 	size_t getSize() const { return love_file_data_get_size(p_); }
 	const char *getFilename() const { return love_file_data_get_filename(p_); }
+	const char *getExtension() const { return love_file_data_get_extension(p_); }
+	const char *getName() const { return love_file_data_get_name(p_); }
+	FileData clone() const { return FileData(detail::check_ptr(love_file_data_clone(p_))); }
 };
 
 struct WindowSettings
@@ -579,13 +754,25 @@ namespace graphics
 	{
 		return Canvas(detail::check_ptr(love_graphics_new_canvas(w, h)));
 	}
+	inline Canvas newCanvas(int32_t w, int32_t h, const love_CanvasSettings &settings)
+	{
+		return Canvas(detail::check_ptr(love_graphics_new_canvas_ex(w, h, &settings)));
+	}
 	inline Quad newQuad(float x, float y, float w, float h, float sw, float sh)
 	{
 		return Quad(detail::check_ptr(love_graphics_new_quad(x, y, w, h, sw, sh)));
 	}
-	inline Font newFont(std::string_view p, float sz)
+	inline Font newFont(std::string_view p, float sz = 12.0f)
 	{
 		return Font(detail::check_ptr(love_graphics_new_font(std::string(p).c_str(), sz)));
+	}
+	inline Font newFont(float sz = 13.0f)
+	{
+		return Font(detail::check_ptr(love_graphics_new_default_font(sz)));
+	}
+	inline Font newImageFont(std::string_view p, std::string_view glyphs, int32_t extraspacing = 0, float dpiscale = 1.0f)
+	{
+		return Font(detail::check_ptr(love_graphics_new_image_font(std::string(p).c_str(), std::string(glyphs).c_str(), extraspacing, dpiscale)));
 	}
 	inline Shader newShader(const char *vs, const char *fs = nullptr)
 	{
@@ -603,25 +790,50 @@ namespace graphics
 	inline void clear(Color c = {0.0f, 0.0f, 0.0f, 1.0f}) { love_graphics_clear_rgba(c.r, c.g, c.b, c.a); }
 	inline void origin() { love_graphics_origin(); }
 	inline void push() { love_graphics_push(); }
+	inline void push(StackType stack) { love_graphics_push_ex(static_cast<love_StackType>(stack)); }
 	inline void pop() { love_graphics_pop(); }
 	inline void translate(float dx, float dy) { love_graphics_translate(dx, dy); }
 	inline void rotate(float angle) { love_graphics_rotate(angle); }
 	inline void scale(float sx, float sy) { love_graphics_scale(sx, sy); }
+	inline void shear(float kx, float ky) { love_graphics_shear(kx, ky); }
 	inline void setColor(float r, float g, float b, float a = 1.0f) { love_graphics_set_color(r, g, b, a); }
 	inline void setColor(Color c) { love_graphics_set_color(c.r, c.g, c.b, c.a); }
 	inline Color getColor() { love_Color c = love_graphics_get_color(); return {c.r, c.g, c.b, c.a}; }
 	inline void setBackgroundColor(Color c) { love_graphics_set_background_color(c.r, c.g, c.b, c.a); }
 	inline Color getBackgroundColor() { love_Color c = love_graphics_get_background_color(); return {c.r, c.g, c.b, c.a}; }
+	inline void setColorMask(bool r, bool g, bool b, bool a)
+	{
+		love_graphics_set_color_mask(r ? 1 : 0, g ? 1 : 0, b ? 1 : 0, a ? 1 : 0);
+	}
+	inline void setStencilState(CompareMode compare, StencilAction action, int32_t value, uint32_t readMask = 0xFFFFFFFFu, uint32_t writeMask = 0xFFFFFFFFu)
+	{
+		love_graphics_set_stencil_state(static_cast<love_CompareMode>(compare), static_cast<love_StencilAction>(action), value, readMask, writeMask);
+	}
+	inline void setStencilState() { love_graphics_clear_stencil_state(); }
+	inline void setDepthMode(CompareMode compare, bool write)
+	{
+		love_graphics_set_depth_mode(static_cast<love_CompareMode>(compare), write ? 1 : 0);
+	}
+	inline void setDepthMode() { love_graphics_clear_depth_mode(); }
 	inline void setBlendMode(BlendMode m, BlendAlphaMode a = BlendAlphaMode::Multiply)
 	{
 		love_graphics_set_blend_mode_enum(static_cast<love_BlendMode>(m), static_cast<love_BlendAlphaMode>(a));
 	}
 	inline void setFont(const Font &f) { love_graphics_set_font(f.raw()); }
+	inline Font getFont() { return Font(love_graphics_get_font()); }
 	inline void setCanvas(const Canvas &c = {}) { love_graphics_set_canvas(c.raw()); }
+	inline Canvas getCanvas() { return Canvas(love_graphics_get_canvas()); }
 	inline void setShader(const Shader &s = {}) { love_graphics_set_shader(s.raw()); }
+	inline Shader getShader() { return Shader(love_graphics_get_shader()); }
 	inline void setScissor(int32_t x, int32_t y, int32_t w, int32_t h) { love_graphics_set_scissor(x, y, w, h); }
 	inline void setScissor() { love_graphics_clear_scissor(); }
 	inline void setLineWidth(float w) { love_graphics_set_line_width(w); }
+	inline float getLineWidth() { return love_graphics_get_line_width(); }
+	inline void setLineStyle(LineStyle s) { love_graphics_set_line_style(static_cast<love_LineStyle>(s)); }
+	inline LineStyle getLineStyle() { return static_cast<LineStyle>(love_graphics_get_line_style()); }
+	inline void setLineJoin(LineJoin j) { love_graphics_set_line_join(static_cast<love_LineJoin>(j)); }
+	inline LineJoin getLineJoin() { return static_cast<LineJoin>(love_graphics_get_line_join()); }
+	inline float getDPIScale() { return love_graphics_get_dpi_scale(); }
 	inline void setDefaultFilter(FilterMode minF, FilterMode magF, float aniso = 1.0f)
 	{
 		love_graphics_set_default_filter_enum(static_cast<love_FilterMode>(minF), static_cast<love_FilterMode>(magF), aniso);
@@ -663,6 +875,10 @@ namespace graphics
 	{
 		love_graphics_print_n(s.data(), s.size(), x, y);
 	}
+	inline void printf(std::string_view s, float x, float y, float limit, AlignMode align = AlignMode::Left)
+	{
+		love_graphics_printf_n(s.data(), s.size(), x, y, limit, static_cast<love_AlignMode>(align));
+	}
 } // namespace graphics
 
 namespace image
@@ -679,7 +895,15 @@ namespace audio
 	{
 		return Source(detail::check_ptr(love_audio_new_source_enum(std::string(p).c_str(), static_cast<love_SourceType>(t))));
 	}
+	inline void stop() { love_audio_stop(); }
+	inline void pause() { love_audio_pause(); }
+	inline void setVolume(float vol) { love_audio_set_volume(vol); }
+	inline float getVolume() { return love_audio_get_volume(); }
 	inline void setPosition(float x, float y, float z) { love_audio_set_position(x, y, z); }
+	inline void getPosition(float &x, float &y, float &z) { love_audio_get_position(&x, &y, &z); }
+	inline void setVelocity(float x, float y, float z) { love_audio_set_velocity(x, y, z); }
+	inline void getVelocity(float &x, float &y, float &z) { love_audio_get_velocity(&x, &y, &z); }
+	inline int32_t getActiveSourceCount() { return love_audio_get_active_source_count(); }
 } // namespace audio
 
 namespace filesystem
@@ -688,13 +912,62 @@ namespace filesystem
 	{
 		return love_filesystem_mount_enum(std::string(a).c_str(), std::string(mp).c_str(), static_cast<love_MountPermissions>(p), append ? 1 : 0) != 0;
 	}
+	inline bool unmount(std::string_view a)
+	{
+		return love_filesystem_unmount(std::string(a).c_str()) != 0;
+	}
 	inline File newFile(std::string_view p, FileMode m = FileMode::Closed)
 	{
 		return File(detail::check_ptr(love_filesystem_new_file_enum(std::string(p).c_str(), static_cast<love_FileMode>(m))));
 	}
+	inline FileData newFileData(const void *data, size_t size, std::string_view filename)
+	{
+		return FileData(detail::check_ptr(love_filesystem_new_file_data(data, size, std::string(filename).c_str())));
+	}
+	inline bool write(std::string_view p, const void *data, size_t size)
+	{
+		return love_filesystem_write(std::string(p).c_str(), data, size) != 0;
+	}
+	inline bool append(std::string_view p, const void *data, size_t size)
+	{
+		return love_filesystem_append(std::string(p).c_str(), data, size) != 0;
+	}
+	inline bool createDirectory(std::string_view dir)
+	{
+		return love_filesystem_create_directory(std::string(dir).c_str()) != 0;
+	}
+	inline bool remove(std::string_view p)
+	{
+		return love_filesystem_remove(std::string(p).c_str()) != 0;
+	}
+	inline bool getInfo(std::string_view p, FileInfo &outInfo)
+	{
+		love_FileInfo ci{};
+		if (!love_filesystem_get_info(std::string(p).c_str(), &ci))
+			return false;
+		outInfo.size = ci.size;
+		outInfo.modtime = ci.modtime;
+		outInfo.type = static_cast<FileType>(ci.type);
+		outInfo.readonly = ci.readonly != 0;
+		return true;
+	}
 	inline bool exists(std::string_view p)
 	{
 		return love_filesystem_exists(std::string(p).c_str()) != 0;
+	}
+	inline std::vector<std::string> getDirectoryItems(std::string_view dir)
+	{
+		char **items = nullptr;
+		size_t count = 0;
+		std::vector<std::string> result;
+		if (love_filesystem_get_directory_items(std::string(dir).c_str(), &items, &count) && items)
+		{
+			result.reserve(count);
+			for (size_t i = 0; i < count; ++i)
+				result.emplace_back(items[i] ? items[i] : "");
+			love_filesystem_free_directory_items(items, count);
+		}
+		return result;
 	}
 } // namespace filesystem
 
