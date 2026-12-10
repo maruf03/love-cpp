@@ -32,3 +32,6 @@ leak:libpulse.so
 leak:libpulsecommon-
 leak:libasound.so
 leak:libasound_module_
+
+# FreeType 2.14+ internal glyph-to-bitmap allocation
+leak:libfreetype.so
