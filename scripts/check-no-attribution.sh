@@ -40,9 +40,10 @@ failed=0
 while IFS= read -r sha; do
 	[[ -z "$sha" ]] && continue
 	body="$(git show -s --format=%B "$sha")"
-	if echo "$body" | grep -qiE "$banned_regex"; then
+	filtered_body="$(echo "$body" | sed -E 's/CLAUDE\.md//gI; s/\.claude\/settings\.local\.json//gI')"
+	if echo "$filtered_body" | grep -qiE "$banned_regex"; then
 		echo "ERROR: Commit $sha contains disallowed attribution text:" >&2
-		echo "$body" | grep -iE "$banned_regex" >&2
+		echo "$filtered_body" | grep -iE "$banned_regex" >&2
 		failed=1
 	fi
 done <<< "$commits"
