@@ -39,12 +39,14 @@ if [[ -z "$commits" ]]; then
 fi
 
 subject_regex='^[A-Za-z0-9_./+-]+: [a-z0-9]'
+dependabot_subject_regex='^CI: [Bb]ump '
 conventional_bad_regex='^(feat|fix|chore)(\([^)]+\))?!?:|^[A-Za-z0-9_./+-]+\([^)]+\)!?:|^[A-Za-z0-9_./+-]+!:'
 failed=0
 
 while IFS= read -r sha; do
 	[[ -z "$sha" ]] && continue
 	subject="$(git show -s --format=%s "$sha")"
+	author="$(git show -s --format=%an "$sha")"
 	if [[ ${#subject} -gt 72 ]]; then
 		echo "ERROR: Commit $sha subject exceeds 72 chars (${#subject}): $subject" >&2
 		failed=1
@@ -53,7 +55,12 @@ while IFS= read -r sha; do
 		echo "ERROR: Commit $sha subject must not end with a period: $subject" >&2
 		failed=1
 	fi
-	if [[ ! "$subject" =~ $subject_regex ]]; then
+	if [[ "$author" == "dependabot[bot]" ]]; then
+		if [[ ! "$subject" =~ $dependabot_subject_regex && ! "$subject" =~ $subject_regex ]]; then
+			echo "ERROR: Dependabot commit $sha subject must match 'CI: Bump ...' or 'area: lowercase description': $subject" >&2
+			failed=1
+		fi
+	elif [[ ! "$subject" =~ $subject_regex ]]; then
 		echo "ERROR: Commit $sha subject must match 'area: lowercase description': $subject" >&2
 		failed=1
 	fi
