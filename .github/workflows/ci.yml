@@ -85,7 +85,7 @@ jobs:
 
       - name: Run CTest (standard)
         env:
-          ALSOFT_DRIVERS: null
+          ALSOFT_DRIVERS: "null"
           LOVE_GRAPHICS_VULKAN_ALLOW_SOFTWARE: "1"
         run: xvfb-run -a ctest --test-dir build --output-on-failure
 
@@ -103,7 +103,7 @@ jobs:
 
       - name: Run CTest (ASan/UBSan + LSan)
         env:
-          ALSOFT_DRIVERS: null
+          ALSOFT_DRIVERS: "null"
           ASAN_OPTIONS: detect_leaks=1
           LSAN_OPTIONS: suppressions=tests/lsan.supp
           LOVE_GRAPHICS_VULKAN_ALLOW_SOFTWARE: "1"
@@ -142,7 +142,7 @@ jobs:
       - name: Run CTest
         shell: cmd
         env:
-          ALSOFT_DRIVERS: null
+          ALSOFT_DRIVERS: "null"
         run: ctest --test-dir build -C Release --output-on-failure
 
   macos:
@@ -169,5 +169,5 @@ jobs:
 
       - name: Run CTest
         env:
-          ALSOFT_DRIVERS: null
+          ALSOFT_DRIVERS: "null"
         run: ctest --test-dir build --output-on-failure
