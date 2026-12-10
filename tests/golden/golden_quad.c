@@ -1,6 +1,5 @@
 #include <love/liblove.h>
 
-#include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -81,7 +80,7 @@ static uint8_t float_to_u8(float v)
 		return 0;
 	if (v >= 1.0f)
 		return 255;
-	return (uint8_t)lroundf(v * 255.0f);
+	return (uint8_t)(v * 255.0f + 0.5f);
 }
 
 static void extract_rgba8(love_ImageData *img, uint8_t *out_rgba)
@@ -244,7 +243,8 @@ static int run_image_1(uint8_t *out_rgba)
 	}
 
 	love_Color px = love_image_data_get_pixel(imgdata, 25, 25);
-	if (fabsf((px.r + px.g + px.b) - 3.0f) > 0.02f)
+	float sum_diff = (px.r + px.g + px.b) - 3.0f;
+	if (sum_diff < -0.02f || sum_diff > 0.02f)
 	{
 		fprintf(stderr, "FAIL [Image-1]: pixel(25,25) expected white, got (%f, %f, %f)\n",
 			px.r, px.g, px.b);
