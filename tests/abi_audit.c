@@ -1,5 +1,6 @@
 #include <love/liblove.h>
 
+#include <stddef.h>
 #include <stdio.h>
 
 /* Verify all public ABI enums are 4 bytes (32-bit int) and reject -fshort-enums. */
@@ -30,8 +31,21 @@ _Static_assert(sizeof(love_StencilAction) == 4, "love_StencilAction must be 4 by
 _Static_assert(sizeof(love_SourceUnit) == 4, "love_SourceUnit must be 4 bytes (compile without -fshort-enums)");
 _Static_assert(sizeof(love_FileType) == 4, "love_FileType must be 4 bytes (compile without -fshort-enums)");
 
+/* Verify love_Config and love_WindowSettings struct layout invariants. */
+_Static_assert(sizeof(love_Config) > sizeof(love_WindowSettings), "love_Config must embed love_WindowSettings");
+_Static_assert(offsetof(love_Config, renderers) > offsetof(love_Config, modules_mask), "love_Config::renderers must follow modules_mask");
+_Static_assert(offsetof(love_Config, window) > offsetof(love_Config, audio_mic), "love_Config::window must follow audio_mic");
+_Static_assert(sizeof(((love_Config *)0)->renderers) == 4 * sizeof(int32_t), "love_Config::renderers must be int32_t[4]");
+
 int main(void)
 {
 	printf("PASS: all 26 public ABI enums are 4 bytes (sizeof(love_Key) = %zu)\n", sizeof(love_Key));
+	printf("love_Config layout: sizeof=%zu, modules_mask=%zu, renderers=%zu, append_identity=%zu, window=%zu (sizeof=%zu)\n",
+		sizeof(love_Config),
+		offsetof(love_Config, modules_mask),
+		offsetof(love_Config, renderers),
+		offsetof(love_Config, append_identity),
+		offsetof(love_Config, window),
+		sizeof(love_WindowSettings));
 	return 0;
 }
