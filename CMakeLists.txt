@@ -89,6 +89,17 @@ else()
 endif()
 
 option(LOVE_JIT "Use LuaJIT" ${LOVE_DEFAULT_JIT})
+option(LOVE_ENABLE_LUA_LEGACY "Build Lua bindings and legacy love target" OFF)
+option(LOVE_BUILD_STATIC "Build love_c as a static library" OFF)
+option(LOVE_ENABLE_VULKAN "Enable Vulkan graphics backend" OFF)
+option(LOVE_ENABLE_METAL "Enable Metal graphics backend" OFF)
+
+if(NOT LOVE_ENABLE_VULKAN)
+	add_compile_definitions(LOVE_NO_VULKAN)
+endif()
+if(NOT LOVE_ENABLE_METAL)
+	add_compile_definitions(LOVE_NO_METAL)
+endif()
 
 if(LOVE_JIT)
 	if(APPLE)
@@ -110,7 +121,9 @@ add_library(lovedep::Theora INTERFACE IMPORTED)
 add_library(lovedep::Vorbis INTERFACE IMPORTED)
 add_library(lovedep::Ogg INTERFACE IMPORTED)
 add_library(lovedep::Zlib INTERFACE IMPORTED)
-add_library(lovedep::Lua INTERFACE IMPORTED)
+if(LOVE_ENABLE_LUA_LEGACY)
+	add_library(lovedep::Lua INTERFACE IMPORTED)
+endif()
 
 if(MEGA)
 	# LOVE_MSVC_DLLS contains runtime DLLs that should be bundled with the love
@@ -146,23 +159,25 @@ if(MEGA)
 	target_link_libraries(lovedep::Ogg INTERFACE ${MEGA_LIBOGG})
 	target_link_libraries(lovedep::Zlib INTERFACE ${MEGA_ZLIB})
 
-	if(LOVE_JIT)
-		target_include_directories(lovedep::Lua INTERFACE ${MEGA_LUAJIT_INCLUDE})
-		target_link_libraries(lovedep::Lua INTERFACE ${MEGA_LUAJIT_LIB})
-		set(LOVE_EXTRA_DLLS ${LOVE_EXTRA_DLLS} ${MEGA_LUAJIT_DLL})
-		set(LOVE_EXTRA_DEPENDECIES luajit)
-		set(LOVE_MOVE_DLLS
-			${LOVE_MOVE_DLLS}
-			${MEGA_LUAJIT_DLL}
-		)
-	else()
-		# MEGA_LUA51 is a CMake target, so includes are handled
-		# automatically.
-		target_link_libraries(lovedep::Lua INTERFACE ${MEGA_LUA51})
-		set(LOVE_MOVE_DLLS
-			${LOVE_MOVE_DLLS}
-			${MEGA_LUA51}
-		)
+	if(LOVE_ENABLE_LUA_LEGACY)
+		if(LOVE_JIT)
+			target_include_directories(lovedep::Lua INTERFACE ${MEGA_LUAJIT_INCLUDE})
+			target_link_libraries(lovedep::Lua INTERFACE ${MEGA_LUAJIT_LIB})
+			set(LOVE_EXTRA_DLLS ${LOVE_EXTRA_DLLS} ${MEGA_LUAJIT_DLL})
+			set(LOVE_EXTRA_DEPENDECIES luajit)
+			set(LOVE_MOVE_DLLS
+				${LOVE_MOVE_DLLS}
+				${MEGA_LUAJIT_DLL}
+			)
+		else()
+			# MEGA_LUA51 is a CMake target, so includes are handled
+			# automatically.
+			target_link_libraries(lovedep::Lua INTERFACE ${MEGA_LUA51})
+			set(LOVE_MOVE_DLLS
+				${LOVE_MOVE_DLLS}
+				${MEGA_LUA51}
+			)
+		endif()
 	endif()
 else()
 	if(MSVC OR ANDROID)
@@ -211,14 +226,16 @@ Please see https://github.com/love2d/megasource
 	target_include_directories(lovedep::Zlib INTERFACE ${ZLIB_INCLUDE_DIRS})
 	target_link_libraries(lovedep::Zlib INTERFACE ${ZLIB_LIBRARY})
 
-	if(LOVE_JIT)
-		find_package(LuaJIT REQUIRED)
-		target_include_directories(lovedep::Lua INTERFACE ${LUAJIT_INCLUDE_DIR})
-		target_link_libraries(lovedep::Lua INTERFACE ${LUAJIT_LIBRARY})
-	else()
-		find_package(Lua51 REQUIRED)
-		target_include_directories(lovedep::Lua INTERFACE ${LUA_INCLUDE_DIR})
-		target_link_libraries(lovedep::Lua INTERFACE ${LUA_LIBRARY})
+	if(LOVE_ENABLE_LUA_LEGACY)
+		if(LOVE_JIT)
+			find_package(LuaJIT REQUIRED)
+			target_include_directories(lovedep::Lua INTERFACE ${LUAJIT_INCLUDE_DIR})
+			target_link_libraries(lovedep::Lua INTERFACE ${LUAJIT_LIBRARY})
+		else()
+			find_package(Lua51 REQUIRED)
+			target_include_directories(lovedep::Lua INTERFACE ${LUA_INCLUDE_DIR})
+			target_link_libraries(lovedep::Lua INTERFACE ${LUA_LIBRARY})
+		endif()
 	endif()
 endif()
 
@@ -272,10 +289,6 @@ add_library(love_common STATIC
 	src/common/pixelformat.cpp
 	src/common/pixelformat.h
 	src/common/Range.h
-	src/common/Reference.cpp
-	src/common/Reference.h
-	src/common/runtime.cpp
-	src/common/runtime.h
 	src/common/Stream.cpp
 	src/common/Stream.h
 	src/common/StringMap.cpp
@@ -291,9 +304,19 @@ add_library(love_common STATIC
 	src/common/version.h
 )
 target_link_libraries(love_common PUBLIC
-	lovedep::Lua
 	lovedep::SDL
 )
+if(LOVE_ENABLE_LUA_LEGACY)
+	target_sources(love_common PRIVATE
+		src/common/Reference.cpp
+		src/common/Reference.h
+		src/common/runtime.cpp
+		src/common/runtime.h
+	)
+	target_link_libraries(love_common PUBLIC
+		lovedep::Lua
+	)
+endif()
 
 if (APPLE)
 	target_sources(love_common PRIVATE
@@ -335,17 +358,23 @@ add_library(love_audio_root STATIC
 	src/modules/audio/Filter.h
 	src/modules/audio/Effect.cpp
 	src/modules/audio/Effect.h
-	src/modules/audio/wrap_Audio.cpp
-	src/modules/audio/wrap_Audio.h
-	src/modules/audio/wrap_Source.cpp
-	src/modules/audio/wrap_Source.h
-	src/modules/audio/wrap_RecordingDevice.cpp
-	src/modules/audio/wrap_RecordingDevice.h
 )
 target_link_libraries(love_audio_root PUBLIC
-	lovedep::Lua
 	lovedep::OpenAL
 )
+if(LOVE_ENABLE_LUA_LEGACY)
+	target_sources(love_audio_root PRIVATE
+		src/modules/audio/wrap_Audio.cpp
+		src/modules/audio/wrap_Audio.h
+		src/modules/audio/wrap_Source.cpp
+		src/modules/audio/wrap_Source.h
+		src/modules/audio/wrap_RecordingDevice.cpp
+		src/modules/audio/wrap_RecordingDevice.h
+	)
+	target_link_libraries(love_audio_root PUBLIC
+		lovedep::Lua
+	)
+endif()
 
 add_library(love_audio_null STATIC
 	src/modules/audio/null/Audio.cpp
@@ -400,22 +429,28 @@ add_library(love_data STATIC
 	src/modules/data/DataView.h
 	src/modules/data/HashFunction.cpp
 	src/modules/data/HashFunction.h
-	src/modules/data/wrap_ByteData.cpp
-	src/modules/data/wrap_ByteData.h
-	src/modules/data/wrap_CompressedData.cpp
-	src/modules/data/wrap_CompressedData.h
-	src/modules/data/wrap_Data.cpp
-	src/modules/data/wrap_Data.h
-	src/modules/data/wrap_Data.lua
-	src/modules/data/wrap_DataModule.cpp
-	src/modules/data/wrap_DataModule.h
-	src/modules/data/wrap_DataView.cpp
-	src/modules/data/wrap_DataView.h
 )
 target_link_libraries(love_data PUBLIC
-	lovedep::Lua
 	lovedep::Zlib
 )
+if(LOVE_ENABLE_LUA_LEGACY)
+	target_sources(love_data PRIVATE
+		src/modules/data/wrap_ByteData.cpp
+		src/modules/data/wrap_ByteData.h
+		src/modules/data/wrap_CompressedData.cpp
+		src/modules/data/wrap_CompressedData.h
+		src/modules/data/wrap_Data.cpp
+		src/modules/data/wrap_Data.h
+		src/modules/data/wrap_Data.lua
+		src/modules/data/wrap_DataModule.cpp
+		src/modules/data/wrap_DataModule.h
+		src/modules/data/wrap_DataView.cpp
+		src/modules/data/wrap_DataView.h
+	)
+	target_link_libraries(love_data PUBLIC
+		lovedep::Lua
+	)
+endif()
 
 #
 # love.event
@@ -424,14 +459,20 @@ target_link_libraries(love_data PUBLIC
 add_library(love_event_root STATIC
 	src/modules/event/Event.cpp
 	src/modules/event/Event.h
-	src/modules/event/wrap_Event.cpp
-	src/modules/event/wrap_Event.h
-	src/modules/event/wrap_Event.lua
 )
 target_link_libraries(love_event_root PUBLIC
-	lovedep::Lua
 	lovedep::SDL
 )
+if(LOVE_ENABLE_LUA_LEGACY)
+	target_sources(love_event_root PRIVATE
+		src/modules/event/wrap_Event.cpp
+		src/modules/event/wrap_Event.h
+		src/modules/event/wrap_Event.lua
+	)
+	target_link_libraries(love_event_root PUBLIC
+		lovedep::Lua
+	)
+endif()
 
 add_library(love_event_sdl STATIC
 	src/modules/event/sdl/Event.cpp
@@ -460,19 +501,25 @@ add_library(love_filesystem_root STATIC
 	src/modules/filesystem/Filesystem.h
 	src/modules/filesystem/NativeFile.cpp
 	src/modules/filesystem/NativeFile.h
-	src/modules/filesystem/wrap_File.cpp
-	src/modules/filesystem/wrap_File.h
-	src/modules/filesystem/wrap_FileData.cpp
-	src/modules/filesystem/wrap_FileData.h
-	src/modules/filesystem/wrap_Filesystem.cpp
-	src/modules/filesystem/wrap_Filesystem.h
-	src/modules/filesystem/wrap_NativeFile.cpp
-	src/modules/filesystem/wrap_NativeFile.h
 )
 target_link_libraries(love_filesystem_root PUBLIC
-	lovedep::Lua
 	lovedep::SDL
 )
+if(LOVE_ENABLE_LUA_LEGACY)
+	target_sources(love_filesystem_root PRIVATE
+		src/modules/filesystem/wrap_File.cpp
+		src/modules/filesystem/wrap_File.h
+		src/modules/filesystem/wrap_FileData.cpp
+		src/modules/filesystem/wrap_FileData.h
+		src/modules/filesystem/wrap_Filesystem.cpp
+		src/modules/filesystem/wrap_Filesystem.h
+		src/modules/filesystem/wrap_NativeFile.cpp
+		src/modules/filesystem/wrap_NativeFile.h
+	)
+	target_link_libraries(love_filesystem_root PUBLIC
+		lovedep::Lua
+	)
+endif()
 
 add_library(love_filesystem_physfs STATIC
 	src/modules/filesystem/physfs/File.cpp
@@ -515,17 +562,23 @@ add_library(love_font_root STATIC
 	src/modules/font/TextShaper.h
 	src/modules/font/TrueTypeRasterizer.cpp
 	src/modules/font/TrueTypeRasterizer.h
-	src/modules/font/wrap_Font.cpp
-	src/modules/font/wrap_Font.h
-	src/modules/font/wrap_GlyphData.cpp
-	src/modules/font/wrap_GlyphData.h
-	src/modules/font/wrap_Rasterizer.cpp
-	src/modules/font/wrap_Rasterizer.h
 )
 target_link_libraries(love_font_root PUBLIC
-	lovedep::Lua
 	lovedep::Freetype
 )
+if(LOVE_ENABLE_LUA_LEGACY)
+	target_sources(love_font_root PRIVATE
+		src/modules/font/wrap_Font.cpp
+		src/modules/font/wrap_Font.h
+		src/modules/font/wrap_GlyphData.cpp
+		src/modules/font/wrap_GlyphData.h
+		src/modules/font/wrap_Rasterizer.cpp
+		src/modules/font/wrap_Rasterizer.h
+	)
+	target_link_libraries(love_font_root PUBLIC
+		lovedep::Lua
+	)
+endif()
 
 add_library(love_font_freetype STATIC
 	src/modules/font/freetype/Font.cpp
@@ -592,36 +645,40 @@ add_library(love_graphics_root STATIC
 	src/modules/graphics/Video.h
 	src/modules/graphics/Volatile.cpp
 	src/modules/graphics/Volatile.h
-	src/modules/graphics/wrap_Buffer.cpp
-	src/modules/graphics/wrap_Buffer.h
-	src/modules/graphics/wrap_Font.cpp
-	src/modules/graphics/wrap_Font.h
-	src/modules/graphics/wrap_Graphics.cpp
-	src/modules/graphics/wrap_Graphics.h
-	src/modules/graphics/wrap_Graphics.lua
-	src/modules/graphics/wrap_GraphicsReadback.cpp
-	src/modules/graphics/wrap_GraphicsReadback.h
-	src/modules/graphics/wrap_Mesh.cpp
-	src/modules/graphics/wrap_Mesh.h
-	src/modules/graphics/wrap_ParticleSystem.cpp
-	src/modules/graphics/wrap_ParticleSystem.h
-	src/modules/graphics/wrap_Quad.cpp
-	src/modules/graphics/wrap_Quad.h
-	src/modules/graphics/wrap_Shader.cpp
-	src/modules/graphics/wrap_Shader.h
-	src/modules/graphics/wrap_SpriteBatch.cpp
-	src/modules/graphics/wrap_SpriteBatch.h
-	src/modules/graphics/wrap_Texture.cpp
-	src/modules/graphics/wrap_Texture.h
-	src/modules/graphics/wrap_TextBatch.cpp
-	src/modules/graphics/wrap_TextBatch.h
-	src/modules/graphics/wrap_Video.cpp
-	src/modules/graphics/wrap_Video.h
-	src/modules/graphics/wrap_Video.lua
 )
-target_link_libraries(love_graphics_root PUBLIC
-	lovedep::Lua
-)
+if(LOVE_ENABLE_LUA_LEGACY)
+	target_sources(love_graphics_root PRIVATE
+		src/modules/graphics/wrap_Buffer.cpp
+		src/modules/graphics/wrap_Buffer.h
+		src/modules/graphics/wrap_Font.cpp
+		src/modules/graphics/wrap_Font.h
+		src/modules/graphics/wrap_Graphics.cpp
+		src/modules/graphics/wrap_Graphics.h
+		src/modules/graphics/wrap_Graphics.lua
+		src/modules/graphics/wrap_GraphicsReadback.cpp
+		src/modules/graphics/wrap_GraphicsReadback.h
+		src/modules/graphics/wrap_Mesh.cpp
+		src/modules/graphics/wrap_Mesh.h
+		src/modules/graphics/wrap_ParticleSystem.cpp
+		src/modules/graphics/wrap_ParticleSystem.h
+		src/modules/graphics/wrap_Quad.cpp
+		src/modules/graphics/wrap_Quad.h
+		src/modules/graphics/wrap_Shader.cpp
+		src/modules/graphics/wrap_Shader.h
+		src/modules/graphics/wrap_SpriteBatch.cpp
+		src/modules/graphics/wrap_SpriteBatch.h
+		src/modules/graphics/wrap_Texture.cpp
+		src/modules/graphics/wrap_Texture.h
+		src/modules/graphics/wrap_TextBatch.cpp
+		src/modules/graphics/wrap_TextBatch.h
+		src/modules/graphics/wrap_Video.cpp
+		src/modules/graphics/wrap_Video.h
+		src/modules/graphics/wrap_Video.lua
+	)
+	target_link_libraries(love_graphics_root PUBLIC
+		lovedep::Lua
+	)
+endif()
 
 add_library(love_graphics_opengl STATIC
 	src/modules/graphics/opengl/Buffer.cpp
@@ -653,7 +710,7 @@ target_link_libraries(love_graphics INTERFACE
 	love_graphics_opengl
 )
 
-if(APPLE)
+if(APPLE AND LOVE_ENABLE_METAL)
 	add_library(love_graphics_metal STATIC
 		src/modules/graphics/metal/Buffer.h
 		src/modules/graphics/metal/Buffer.mm
@@ -680,7 +737,9 @@ if(APPLE)
 	target_link_libraries(love_graphics INTERFACE
 		love_graphics_metal
 	)
-else()
+endif()
+
+if(NOT APPLE AND LOVE_ENABLE_VULKAN)
 	add_library(love_graphics_vulkan STATIC
 		src/modules/graphics/vulkan/Graphics.h
 		src/modules/graphics/vulkan/Graphics.cpp
@@ -725,17 +784,21 @@ add_library(love_image_root STATIC
 	src/modules/image/ImageData.h
 	src/modules/image/ImageDataBase.cpp
 	src/modules/image/ImageDataBase.h
-	src/modules/image/wrap_CompressedImageData.cpp
-	src/modules/image/wrap_CompressedImageData.h
-	src/modules/image/wrap_Image.cpp
-	src/modules/image/wrap_Image.h
-	src/modules/image/wrap_ImageData.cpp
-	src/modules/image/wrap_ImageData.h
-	src/modules/image/wrap_ImageData.lua
 )
-target_link_libraries(love_image_root PUBLIC
-	lovedep::Lua
-)
+if(LOVE_ENABLE_LUA_LEGACY)
+	target_sources(love_image_root PRIVATE
+		src/modules/image/wrap_CompressedImageData.cpp
+		src/modules/image/wrap_CompressedImageData.h
+		src/modules/image/wrap_Image.cpp
+		src/modules/image/wrap_Image.h
+		src/modules/image/wrap_ImageData.cpp
+		src/modules/image/wrap_ImageData.h
+		src/modules/image/wrap_ImageData.lua
+	)
+	target_link_libraries(love_image_root PUBLIC
+		lovedep::Lua
+	)
+endif()
 
 add_library(love_image_magpie STATIC
 	src/modules/image/magpie/ASTCHandler.cpp
@@ -777,14 +840,18 @@ add_library(love_joystick_root STATIC
 	src/modules/joystick/Joystick.cpp
 	src/modules/joystick/Joystick.h
 	src/modules/joystick/JoystickModule.h
-	src/modules/joystick/wrap_Joystick.cpp
-	src/modules/joystick/wrap_Joystick.h
-	src/modules/joystick/wrap_JoystickModule.cpp
-	src/modules/joystick/wrap_JoystickModule.h
 )
-target_link_libraries(love_joystick_root PUBLIC
-	lovedep::Lua
-)
+if(LOVE_ENABLE_LUA_LEGACY)
+	target_sources(love_joystick_root PRIVATE
+		src/modules/joystick/wrap_Joystick.cpp
+		src/modules/joystick/wrap_Joystick.h
+		src/modules/joystick/wrap_JoystickModule.cpp
+		src/modules/joystick/wrap_JoystickModule.h
+	)
+	target_link_libraries(love_joystick_root PUBLIC
+		lovedep::Lua
+	)
+endif()
 
 add_library(love_joystick_sdl STATIC
 	src/modules/joystick/sdl/Joystick.cpp
@@ -809,13 +876,19 @@ target_link_libraries(love_joystick INTERFACE
 add_library(love_keyboard_root STATIC
 	src/modules/keyboard/Keyboard.cpp
 	src/modules/keyboard/Keyboard.h
-	src/modules/keyboard/wrap_Keyboard.cpp
-	src/modules/keyboard/wrap_Keyboard.h
 )
 target_link_libraries(love_keyboard_root PUBLIC
-	lovedep::Lua
 	lovedep::SDL
 )
+if(LOVE_ENABLE_LUA_LEGACY)
+	target_sources(love_keyboard_root PRIVATE
+		src/modules/keyboard/wrap_Keyboard.cpp
+		src/modules/keyboard/wrap_Keyboard.h
+	)
+	target_link_libraries(love_keyboard_root PUBLIC
+		lovedep::Lua
+	)
+endif()
 
 add_library(love_keyboard_sdl STATIC
 	src/modules/keyboard/sdl/Keyboard.cpp
@@ -844,20 +917,24 @@ add_library(love_math STATIC
 	src/modules/math/RandomGenerator.h
 	src/modules/math/Transform.cpp
 	src/modules/math/Transform.h
-	src/modules/math/wrap_BezierCurve.cpp
-	src/modules/math/wrap_BezierCurve.h
-	src/modules/math/wrap_Math.cpp
-	src/modules/math/wrap_Math.h
-	src/modules/math/wrap_Math.lua
-	src/modules/math/wrap_RandomGenerator.cpp
-	src/modules/math/wrap_RandomGenerator.h
-	src/modules/math/wrap_RandomGenerator.lua
-	src/modules/math/wrap_Transform.cpp
-	src/modules/math/wrap_Transform.h
 )
-target_link_libraries(love_math PUBLIC
-	lovedep::Lua
-)
+if(LOVE_ENABLE_LUA_LEGACY)
+	target_sources(love_math PRIVATE
+		src/modules/math/wrap_BezierCurve.cpp
+		src/modules/math/wrap_BezierCurve.h
+		src/modules/math/wrap_Math.cpp
+		src/modules/math/wrap_Math.h
+		src/modules/math/wrap_Math.lua
+		src/modules/math/wrap_RandomGenerator.cpp
+		src/modules/math/wrap_RandomGenerator.h
+		src/modules/math/wrap_RandomGenerator.lua
+		src/modules/math/wrap_Transform.cpp
+		src/modules/math/wrap_Transform.h
+	)
+	target_link_libraries(love_math PUBLIC
+		lovedep::Lua
+	)
+endif()
 
 #
 # love.mouse
@@ -867,15 +944,21 @@ add_library(love_mouse_root STATIC
 	src/modules/mouse/Cursor.cpp
 	src/modules/mouse/Cursor.h
 	src/modules/mouse/Mouse.h
-	src/modules/mouse/wrap_Cursor.cpp
-	src/modules/mouse/wrap_Cursor.h
-	src/modules/mouse/wrap_Mouse.cpp
-	src/modules/mouse/wrap_Mouse.h
 )
 target_link_libraries(love_mouse_root PUBLIC
-	lovedep::Lua
 	lovedep::SDL
 )
+if(LOVE_ENABLE_LUA_LEGACY)
+	target_sources(love_mouse_root PRIVATE
+		src/modules/mouse/wrap_Cursor.cpp
+		src/modules/mouse/wrap_Cursor.h
+		src/modules/mouse/wrap_Mouse.cpp
+		src/modules/mouse/wrap_Mouse.h
+	)
+	target_link_libraries(love_mouse_root PUBLIC
+		lovedep::Lua
+	)
+endif()
 
 add_library(love_mouse_sdl STATIC
 	src/modules/mouse/sdl/Cursor.cpp
@@ -897,6 +980,7 @@ target_link_libraries(love_mouse INTERFACE
 # love.physics
 #
 
+if(LOVE_ENABLE_LUA_LEGACY)
 add_library(love_physics_root STATIC
 	src/modules/physics/Body.cpp
 	src/modules/physics/Body.h
@@ -1001,6 +1085,7 @@ target_link_libraries(love_physics INTERFACE
 	love_physics_root
 	love_physics_box2d
 )
+endif()
 
 #
 # love.sensor
@@ -1009,13 +1094,19 @@ target_link_libraries(love_physics INTERFACE
 add_library(love_sensor_root STATIC
 	src/modules/sensor/Sensor.cpp
 	src/modules/sensor/Sensor.h
-	src/modules/sensor/wrap_Sensor.cpp
-	src/modules/sensor/wrap_Sensor.h
 )
 target_link_libraries(love_sensor_root PUBLIC
-	lovedep::Lua
 	lovedep::SDL
 )
+if(LOVE_ENABLE_LUA_LEGACY)
+	target_sources(love_sensor_root PRIVATE
+		src/modules/sensor/wrap_Sensor.cpp
+		src/modules/sensor/wrap_Sensor.h
+	)
+	target_link_libraries(love_sensor_root PUBLIC
+		lovedep::Lua
+	)
+endif()
 
 add_library(love_sensor_sdl STATIC
 	src/modules/sensor/sdl/Sensor.cpp
@@ -1042,17 +1133,21 @@ add_library(love_sound_root STATIC
 	src/modules/sound/Sound.h
 	src/modules/sound/SoundData.cpp
 	src/modules/sound/SoundData.h
-	src/modules/sound/wrap_Decoder.cpp
-	src/modules/sound/wrap_Decoder.h
-	src/modules/sound/wrap_Sound.cpp
-	src/modules/sound/wrap_Sound.h
-	src/modules/sound/wrap_SoundData.cpp
-	src/modules/sound/wrap_SoundData.h
-	src/modules/sound/wrap_SoundData.lua
 )
-target_link_libraries(love_sound_root PUBLIC
-	lovedep::Lua
-)
+if(LOVE_ENABLE_LUA_LEGACY)
+	target_sources(love_sound_root PRIVATE
+		src/modules/sound/wrap_Decoder.cpp
+		src/modules/sound/wrap_Decoder.h
+		src/modules/sound/wrap_Sound.cpp
+		src/modules/sound/wrap_Sound.h
+		src/modules/sound/wrap_SoundData.cpp
+		src/modules/sound/wrap_SoundData.h
+		src/modules/sound/wrap_SoundData.lua
+	)
+	target_link_libraries(love_sound_root PUBLIC
+		lovedep::Lua
+	)
+endif()
 
 add_library(love_sound_lullaby STATIC
 	src/modules/sound/lullaby/FLACDecoder.cpp
@@ -1087,13 +1182,19 @@ target_link_libraries(love_sound INTERFACE
 add_library(love_system_root STATIC
 	src/modules/system/System.cpp
 	src/modules/system/System.h
-	src/modules/system/wrap_System.cpp
-	src/modules/system/wrap_System.h
 )
 target_link_libraries(love_system_root PUBLIC
-	lovedep::Lua
 	lovedep::SDL
 )
+if(LOVE_ENABLE_LUA_LEGACY)
+	target_sources(love_system_root PRIVATE
+		src/modules/system/wrap_System.cpp
+		src/modules/system/wrap_System.h
+	)
+	target_link_libraries(love_system_root PUBLIC
+		lovedep::Lua
+	)
+endif()
 
 add_library(love_system_sdl STATIC
 	src/modules/system/sdl/System.cpp
@@ -1114,25 +1215,29 @@ target_link_libraries(love_system INTERFACE
 #
 
 add_library(love_thread_root STATIC
-	src/modules/thread/Channel.cpp
-	src/modules/thread/Channel.h
-	src/modules/thread/LuaThread.cpp
-	src/modules/thread/LuaThread.h
 	src/modules/thread/Thread.h
-	src/modules/thread/ThreadModule.cpp
-	src/modules/thread/ThreadModule.h
 	src/modules/thread/threads.cpp
 	src/modules/thread/threads.h
-	src/modules/thread/wrap_Channel.cpp
-	src/modules/thread/wrap_Channel.h
-	src/modules/thread/wrap_LuaThread.cpp
-	src/modules/thread/wrap_LuaThread.h
-	src/modules/thread/wrap_ThreadModule.cpp
-	src/modules/thread/wrap_ThreadModule.h
 )
-target_link_libraries(love_thread_root PUBLIC
-	lovedep::Lua
-)
+if(LOVE_ENABLE_LUA_LEGACY)
+	target_sources(love_thread_root PRIVATE
+		src/modules/thread/Channel.cpp
+		src/modules/thread/Channel.h
+		src/modules/thread/LuaThread.cpp
+		src/modules/thread/LuaThread.h
+		src/modules/thread/ThreadModule.cpp
+		src/modules/thread/ThreadModule.h
+		src/modules/thread/wrap_Channel.cpp
+		src/modules/thread/wrap_Channel.h
+		src/modules/thread/wrap_LuaThread.cpp
+		src/modules/thread/wrap_LuaThread.h
+		src/modules/thread/wrap_ThreadModule.cpp
+		src/modules/thread/wrap_ThreadModule.h
+	)
+	target_link_libraries(love_thread_root PUBLIC
+		lovedep::Lua
+	)
+endif()
 
 add_library(love_thread_sdl STATIC
 	src/modules/thread/sdl/Thread.cpp
@@ -1157,12 +1262,16 @@ target_link_libraries(love_thread INTERFACE
 add_library(love_timer STATIC
 	src/modules/timer/Timer.cpp
 	src/modules/timer/Timer.h
-	src/modules/timer/wrap_Timer.cpp
-	src/modules/timer/wrap_Timer.h
 )
-target_link_libraries(love_timer PUBLIC
-	lovedep::Lua
-)
+if(LOVE_ENABLE_LUA_LEGACY)
+	target_sources(love_timer PRIVATE
+		src/modules/timer/wrap_Timer.cpp
+		src/modules/timer/wrap_Timer.h
+	)
+	target_link_libraries(love_timer PUBLIC
+		lovedep::Lua
+	)
+endif()
 
 #
 # love.touch
@@ -1171,13 +1280,19 @@ target_link_libraries(love_timer PUBLIC
 add_library(love_touch_root STATIC
 	src/modules/touch/Touch.cpp
 	src/modules/touch/Touch.h
-	src/modules/touch/wrap_Touch.cpp
-	src/modules/touch/wrap_Touch.h
 )
 target_link_libraries(love_touch_root PUBLIC
-	lovedep::Lua
 	lovedep::SDL
 )
+if(LOVE_ENABLE_LUA_LEGACY)
+	target_sources(love_touch_root PRIVATE
+		src/modules/touch/wrap_Touch.cpp
+		src/modules/touch/wrap_Touch.h
+	)
+	target_link_libraries(love_touch_root PUBLIC
+		lovedep::Lua
+	)
+endif()
 
 add_library(love_touch_sdl STATIC
 	src/modules/touch/sdl/Touch.cpp
@@ -1200,16 +1315,22 @@ add_library(love_video_root STATIC
 	src/modules/video/Video.h
 	src/modules/video/VideoStream.cpp
 	src/modules/video/VideoStream.h
-	src/modules/video/wrap_Video.cpp
-	src/modules/video/wrap_Video.h
-	src/modules/video/wrap_VideoStream.cpp
-	src/modules/video/wrap_VideoStream.h
 )
 target_link_libraries(love_video_root PUBLIC
-	lovedep::Lua
 	lovedep::Theora
 	lovedep::Ogg
 )
+if(LOVE_ENABLE_LUA_LEGACY)
+	target_sources(love_video_root PRIVATE
+		src/modules/video/wrap_Video.cpp
+		src/modules/video/wrap_Video.h
+		src/modules/video/wrap_VideoStream.cpp
+		src/modules/video/wrap_VideoStream.h
+	)
+	target_link_libraries(love_video_root PUBLIC
+		lovedep::Lua
+	)
+endif()
 
 add_library(love_video_theora STATIC
 	src/modules/video/theora/Video.cpp
@@ -1237,13 +1358,19 @@ target_link_libraries(love_video INTERFACE
 add_library(love_window_root STATIC
 	src/modules/window/Window.cpp
 	src/modules/window/Window.h
-	src/modules/window/wrap_Window.cpp
-	src/modules/window/wrap_Window.h
 )
 target_link_libraries(love_window_root PUBLIC
-	lovedep::Lua
 	lovedep::SDL
 )
+if(LOVE_ENABLE_LUA_LEGACY)
+	target_sources(love_window_root PRIVATE
+		src/modules/window/wrap_Window.cpp
+		src/modules/window/wrap_Window.h
+	)
+	target_link_libraries(love_window_root PUBLIC
+		lovedep::Lua
+	)
+endif()
 
 add_library(love_window_sdl STATIC
 	src/modules/window/sdl/Window.cpp
@@ -1258,6 +1385,54 @@ target_link_libraries(love_window INTERFACE
 	love_window_root
 	love_window_sdl
 )
+
+foreach(_love_internal_target
+	love_common
+	love_audio_root
+	love_audio_null
+	love_audio_openal
+	love_data
+	love_event_root
+	love_event_sdl
+	love_filesystem_root
+	love_filesystem_physfs
+	love_font_root
+	love_font_freetype
+	love_graphics_root
+	love_graphics_opengl
+	love_graphics_metal
+	love_graphics_vulkan
+	love_image_root
+	love_image_magpie
+	love_joystick_root
+	love_joystick_sdl
+	love_keyboard_root
+	love_keyboard_sdl
+	love_math
+	love_mouse_root
+	love_mouse_sdl
+	love_physics_root
+	love_physics_box2d
+	love_sensor_root
+	love_sensor_sdl
+	love_sound_root
+	love_sound_lullaby
+	love_system_root
+	love_system_sdl
+	love_thread_root
+	love_thread_sdl
+	love_timer
+	love_touch_root
+	love_touch_sdl
+	love_video_root
+	love_video_theora
+	love_window_root
+	love_window_sdl
+)
+	if(TARGET ${_love_internal_target})
+		target_compile_definitions(${_love_internal_target} PRIVATE love=love::internal)
+	endif()
+endforeach()
 
 ###################################
 # Third-party libraries
@@ -1358,6 +1533,7 @@ add_library(love_3p_ddsparse
 # enet
 #
 
+if(LOVE_ENABLE_LUA_LEGACY)
 add_library(love_3p_enet
 	src/libraries/enet/enet.cpp
 	src/libraries/enet/lua-enet.h
@@ -1384,6 +1560,7 @@ target_link_libraries(love_3p_enet lovedep::Lua)
 target_include_directories(love_3p_enet PUBLIC src/libraries/enet/libenet/include)
 if(MINGW)
 	target_link_libraries(love_3p_enet winmm.a)
+endif()
 endif()
 
 #
@@ -1522,6 +1699,7 @@ add_library(love_3p_lodepng
 # luasocket
 #
 
+if(LOVE_ENABLE_LUA_LEGACY)
 if(MINGW)
 	set(WIN32_LIB_EXT .a)
 else()
@@ -1664,6 +1842,7 @@ if(MSVC)
 			wininet
 		)
 	endif()
+endif()
 endif()
 
 #
@@ -1906,6 +2085,109 @@ if(MINGW)
 	set(CMAKE_RC_FLAGS ${CMAKE_RC_FLAGS} "-c 65001 --preprocessor-arg=-finput-charset=UTF-16LE")
 endif()
 
+#
+# love_c (C99 ABI library)
+#
+include(GNUInstallDirs)
+
+set(LOVE_C_DEPENDENCIES
+	love_common
+	love_audio
+	love_data
+	love_event
+	love_filesystem
+	love_font
+	love_graphics
+	love_image
+	love_joystick
+	love_keyboard
+	love_math
+	love_mouse
+	love_sensor
+	love_sound
+	love_system
+	love_thread
+	love_timer
+	love_touch
+	love_video
+	love_window
+)
+set(LOVE_C_LIBRARIES
+	love_3p_ddsparse
+	love_3p_glad
+	love_3p_glslang
+	love_3p_lodepng
+	love_3p_lz4
+	love_3p_noise1234
+	love_3p_physfs
+	love_3p_spirv_cross
+	love_3p_wuff
+	love_3p_xxhash
+)
+
+file(GLOB_RECURSE LOVE_C_SOURCES CONFIGURE_DEPENDS
+	"src/capi/*.cpp"
+	"src/runtime/*.cpp"
+)
+
+if(LOVE_BUILD_STATIC)
+	set(LOVE_C_LIB_TYPE STATIC)
+else()
+	set(LOVE_C_LIB_TYPE SHARED)
+endif()
+
+add_library(love_c ${LOVE_C_LIB_TYPE} ${LOVE_C_SOURCES})
+set_target_properties(love_c PROPERTIES
+	C_VISIBILITY_PRESET hidden
+	CXX_VISIBILITY_PRESET hidden
+	VISIBILITY_INLINES_HIDDEN ON
+	LINKER_LANGUAGE CXX
+)
+target_compile_definitions(love_c PRIVATE love=love::internal)
+if(LOVE_BUILD_STATIC)
+	target_compile_definitions(love_c PUBLIC LOVE_STATIC)
+else()
+	target_compile_definitions(love_c PRIVATE LOVE_BUILDING_DLL)
+endif()
+target_include_directories(love_c PUBLIC
+	$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+	$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+)
+target_link_libraries(love_c PRIVATE
+	$<BUILD_INTERFACE:${LOVE_C_DEPENDENCIES}>
+	$<BUILD_INTERFACE:${LOVE_C_LIBRARIES}>
+)
+
+if(MSVC OR MINGW)
+	target_link_libraries(love_c PRIVATE
+		ws2_32${WIN32_LIB_EXT}
+		winmm${WIN32_LIB_EXT}
+		dwmapi${WIN32_LIB_EXT}
+	)
+elseif(ANDROID)
+	target_link_libraries(love_c PRIVATE android)
+endif()
+
+if(LOVE_BUILD_STATIC)
+	install(TARGETS love_c EXPORT love_cTargets
+		ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
+		LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+		RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+	)
+	install(EXPORT love_cTargets
+		FILE love_cTargets.cmake
+		NAMESPACE love::
+		DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/love_c
+	)
+	file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/love_c.pc"
+		CONTENT "prefix=${CMAKE_INSTALL_PREFIX}\nlibdir=\${prefix}/${CMAKE_INSTALL_LIBDIR}\nincludedir=\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}\n\nName: love_c\nDescription: LÖVE C99 ABI library\nVersion: ${LOVE_VERSION_STR}.${LOVE_VERSION_REV}\nLibs: -L\${libdir} -llove_c\nCflags: -I\${includedir}\n"
+	)
+	install(FILES "${CMAKE_CURRENT_BINARY_DIR}/love_c.pc"
+		DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig
+	)
+endif()
+
+if(LOVE_ENABLE_LUA_LEGACY)
 add_library(liblove SHARED
 	src/modules/love/love.cpp
 	src/modules/love/love.h
@@ -1962,6 +2244,7 @@ set(LIBLOVE_LIBRARIES
 	love_3p_xxhash
 )
 target_link_libraries(liblove ${LIBLOVE_DEPENDENCIES} ${LIBLOVE_LIBRARIES})
+target_compile_definitions(liblove PRIVATE love=love::internal)
 
 if(LOVE_EXTRA_DEPENDECIES)
 	add_dependencies(liblove ${LOVE_EXTRA_DEPENDECIES})
@@ -2009,6 +2292,7 @@ endif()
 
 target_sources(love PRIVATE src/love.cpp)
 target_link_libraries(love liblove)
+target_compile_definitions(love PRIVATE love=love::internal)
 set_target_properties(love PROPERTIES
 	C_VISIBILITY_PRESET hidden
 	CXX_VISIBILITY_PRESET hidden
@@ -2018,9 +2302,11 @@ set_target_properties(love PROPERTIES
 if(MSVC OR MINGW)
 	add_executable(lovec src/love.cpp)
 	target_link_libraries(lovec liblove)
+	target_compile_definitions(lovec PRIVATE love=love::internal)
 	set_target_properties(lovec PROPERTIES
 		OUTPUT_NAME ${LOVE_CONSOLE_EXE_NAME})
 endif()
+endif() # LOVE_ENABLE_LUA_LEGACY
 
 function(post_step_move_dll ARG_POST_TARGET ARG_TARGET_OR_FILE)
 	if(TARGET ${ARG_TARGET_OR_FILE})
@@ -2049,7 +2335,9 @@ if("${CMAKE_SYSTEM_NAME}" STREQUAL "Windows")
 	###################################
 	# CPack
 	###################################
-	install(TARGETS love lovec liblove RUNTIME DESTINATION .)
+	if(LOVE_ENABLE_LUA_LEGACY)
+		install(TARGETS love lovec liblove RUNTIME DESTINATION .)
+	endif()
 	install(PROGRAMS $<TARGET_FILE:${MEGA_SDL3}> DESTINATION .)
 
 	# Our install script (and NSIS) doesn't fully support Windows ARM64 yet.
@@ -2172,18 +2460,20 @@ elseif("${CMAKE_SYSTEM_NAME}" STREQUAL "Linux")
 	configure_file(platform/unix/debian/changelog.in debian/changelog @ONLY)
 	configure_file(platform/unix/debian/rules.in debian/rules @ONLY)
 
-	configure_file(platform/unix/love.desktop.in love.desktop @ONLY)
+	if(LOVE_ENABLE_LUA_LEGACY)
+		configure_file(platform/unix/love.desktop.in love.desktop @ONLY)
 
-	install(TARGETS love liblove)
-	install(FILES platform/unix/love.6
-			DESTINATION ${CMAKE_INSTALL_MANDIR}/man1
-			RENAME love.1)
-	install(FILES ${CMAKE_CURRENT_BINARY_DIR}/love.desktop
-			DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/applications)
-	install(FILES platform/unix/love.xml
-			DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/mime/packages)
-	install(FILES platform/unix/love.svg
-			DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/pixmaps)
-	install(FILES platform/unix/application-x-love-game.svg
-			DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/scalable/mimetypes)
+		install(TARGETS love liblove)
+		install(FILES platform/unix/love.6
+				DESTINATION ${CMAKE_INSTALL_MANDIR}/man1
+				RENAME love.1)
+		install(FILES ${CMAKE_CURRENT_BINARY_DIR}/love.desktop
+				DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/applications)
+		install(FILES platform/unix/love.xml
+				DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/mime/packages)
+		install(FILES platform/unix/love.svg
+				DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/pixmaps)
+		install(FILES platform/unix/application-x-love-game.svg
+				DESTINATION ${CMAKE_INSTALL_DATAROOTDIR}/icons/hicolor/scalable/mimetypes)
+	endif()
 endif()
