@@ -2166,10 +2166,32 @@ target_include_directories(love_c PUBLIC
 	$<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
 	$<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
 )
-target_link_libraries(love_c PRIVATE
-	$<BUILD_INTERFACE:${LOVE_C_DEPENDENCIES}>
-	$<BUILD_INTERFACE:${LOVE_C_LIBRARIES}>
-)
+if(CMAKE_VERSION VERSION_GREATER_EQUAL "3.24")
+	set(_LOVE_C_RESCAN_LIBS)
+	foreach(_dep IN LISTS LOVE_C_DEPENDENCIES LOVE_C_LIBRARIES)
+		if(TARGET "${_dep}")
+			get_target_property(_dep_type "${_dep}" TYPE)
+			if(_dep_type STREQUAL "INTERFACE_LIBRARY")
+				get_target_property(_iface_libs "${_dep}" INTERFACE_LINK_LIBRARIES)
+				if(_iface_libs)
+					list(APPEND _LOVE_C_RESCAN_LIBS ${_iface_libs})
+				endif()
+			else()
+				list(APPEND _LOVE_C_RESCAN_LIBS "${_dep}")
+			endif()
+		else()
+			list(APPEND _LOVE_C_RESCAN_LIBS "${_dep}")
+		endif()
+	endforeach()
+	target_link_libraries(love_c PRIVATE
+		$<BUILD_INTERFACE:$<LINK_GROUP:RESCAN,${_LOVE_C_RESCAN_LIBS}>>
+	)
+else()
+	target_link_libraries(love_c PRIVATE
+		$<BUILD_INTERFACE:${LOVE_C_DEPENDENCIES}>
+		$<BUILD_INTERFACE:${LOVE_C_LIBRARIES}>
+	)
+endif()
 
 if(MSVC OR MINGW)
 	target_link_libraries(love_c PRIVATE
@@ -2198,6 +2220,41 @@ if(LOVE_BUILD_STATIC)
 	install(FILES "${CMAKE_CURRENT_BINARY_DIR}/love_c.pc"
 		DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig
 	)
+endif()
+
+if(NOT LOVE_ENABLE_LUA_LEGACY)
+	if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/examples/c99_quad/main.c")
+		add_executable(c99_quad examples/c99_quad/main.c)
+		set_target_properties(c99_quad PROPERTIES
+			C_STANDARD 99
+			C_STANDARD_REQUIRED ON
+		)
+		target_link_libraries(c99_quad PRIVATE love_c)
+	endif()
+
+	if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/examples/cpp_game/main.cpp")
+		add_executable(cpp_game examples/cpp_game/main.cpp)
+		set_target_properties(cpp_game PROPERTIES
+			CXX_STANDARD 20
+			CXX_STANDARD_REQUIRED ON
+		)
+		target_link_libraries(cpp_game PRIVATE love_c)
+	endif()
+
+	if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/golden/golden_quad.c")
+		enable_testing()
+		add_executable(golden_quad tests/golden/golden_quad.c)
+		set_target_properties(golden_quad PROPERTIES
+			C_STANDARD 99
+			C_STANDARD_REQUIRED ON
+			RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/tests/golden"
+		)
+		target_link_libraries(golden_quad PRIVATE love_c)
+		add_test(NAME golden_quad
+			COMMAND golden_quad
+			WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+		)
+	endif()
 endif()
 
 if(LOVE_ENABLE_LUA_LEGACY)
