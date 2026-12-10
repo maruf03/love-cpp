@@ -27,7 +27,11 @@ resolve_base() {
 }
 
 base="$(resolve_base "${1:-}")"
-commits="$(git rev-list "$base..HEAD")"
+if git rev-parse --verify upstream/main >/dev/null 2>&1; then
+	commits="$(git rev-list "$base..HEAD" --not upstream/main)"
+else
+	commits="$(git rev-list "$base..HEAD")"
+fi
 
 if [[ -z "$commits" ]]; then
 	echo "PASS: No commits in range $base..HEAD"

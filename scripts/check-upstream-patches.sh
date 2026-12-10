@@ -8,6 +8,14 @@ if [[ "$branch" == sync/upstream-* ]]; then
 	exit 0
 fi
 
+# Skip on post-merge push when HEAD is a merge commit from upstream/main
+if git rev-parse --verify upstream/main >/dev/null 2>&1 \
+	&& git rev-parse --verify HEAD^2 >/dev/null 2>&1 \
+	&& git merge-base --is-ancestor HEAD^2 upstream/main; then
+	echo "Skipping upstream patch check on upstream merge commit"
+	exit 0
+fi
+
 resolve_base() {
 	if [[ $# -ge 1 && -n "$1" ]]; then
 		echo "$1"
@@ -41,12 +49,26 @@ if [[ -z "$changed_files" ]]; then
 	exit 0
 fi
 
-upstream_regex='^(src/modules/|src/common/|src/libraries/|CMakeLists\.txt$|platform/|testing/|extra/)'
+has_upstream_ref=0
+if git rev-parse --verify upstream/main >/dev/null 2>&1; then
+	has_upstream_ref=1
+fi
+
+upstream_regex='^(src/modules/|src/common/|src/libraries/|src/love\.cpp$|CMakeLists\.txt$|platform/|testing/|extra/|readme\.md$|license\.txt$|\.gitattributes$|\.gitignore$|\.github/)'
 failed=0
 
 while IFS= read -r file; do
 	[[ -z "$file" ]] && continue
-	if [[ "$file" =~ $upstream_regex ]]; then
+	is_upstream=0
+	if [[ "$has_upstream_ref" -eq 1 ]]; then
+		if git cat-file -e "upstream/main:${file}" 2>/dev/null; then
+			is_upstream=1
+		fi
+	elif [[ "$file" =~ $upstream_regex ]]; then
+		is_upstream=1
+	fi
+
+	if [[ "$is_upstream" -eq 1 ]]; then
 		if ! grep -Eq "^\| \`${file}\` \|" UPSTREAM_PATCHES.md; then
 			echo "ERROR: Upstream file '$file' modified without an entry in UPSTREAM_PATCHES.md" >&2
 			failed=1

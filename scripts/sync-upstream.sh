@@ -21,7 +21,11 @@ fi
 
 sync_branch="sync/upstream-$(date -u +%Y-%m-%d)"
 if [[ "$current_branch" != "$sync_branch" ]]; then
-	git checkout -b "$sync_branch"
+	if git rev-parse --verify "$sync_branch" >/dev/null 2>&1; then
+		git checkout "$sync_branch"
+	else
+		git checkout -b "$sync_branch"
+	fi
 fi
 
 git merge --no-edit upstream/main
