@@ -1,0 +1,388 @@
+{
+  "event_types": [
+    "LOVE_EVENT_NONE",
+    "LOVE_EVENT_QUIT",
+    "LOVE_EVENT_KEY_PRESSED",
+    "LOVE_EVENT_KEY_RELEASED",
+    "LOVE_EVENT_TEXT_INPUT",
+    "LOVE_EVENT_TEXT_EDITED",
+    "LOVE_EVENT_MOUSE_MOVED",
+    "LOVE_EVENT_MOUSE_PRESSED",
+    "LOVE_EVENT_MOUSE_RELEASED",
+    "LOVE_EVENT_MOUSE_FOCUS",
+    "LOVE_EVENT_WHEEL_MOVED",
+    "LOVE_EVENT_TOUCH_PRESSED",
+    "LOVE_EVENT_TOUCH_RELEASED",
+    "LOVE_EVENT_TOUCH_MOVED",
+    "LOVE_EVENT_JOYSTICK_ADDED",
+    "LOVE_EVENT_JOYSTICK_REMOVED",
+    "LOVE_EVENT_JOYSTICK_PRESSED",
+    "LOVE_EVENT_JOYSTICK_RELEASED",
+    "LOVE_EVENT_JOYSTICK_AXIS",
+    "LOVE_EVENT_JOYSTICK_HAT",
+    "LOVE_EVENT_GAMEPAD_PRESSED",
+    "LOVE_EVENT_GAMEPAD_RELEASED",
+    "LOVE_EVENT_GAMEPAD_AXIS",
+    "LOVE_EVENT_WINDOW_RESIZED",
+    "LOVE_EVENT_WINDOW_FOCUS",
+    "LOVE_EVENT_WINDOW_VISIBLE",
+    "LOVE_EVENT_WINDOW_EXPOSED",
+    "LOVE_EVENT_WINDOW_OCCLUDED",
+    "LOVE_EVENT_DISPLAY_ROTATED",
+    "LOVE_EVENT_FILE_DROPPED",
+    "LOVE_EVENT_DIRECTORY_DROPPED",
+    "LOVE_EVENT_DROP_BEGAN",
+    "LOVE_EVENT_DROP_MOVED",
+    "LOVE_EVENT_DROP_COMPLETED",
+    "LOVE_EVENT_LOW_MEMORY",
+    "LOVE_EVENT_LOCALE_CHANGED",
+    "LOVE_EVENT_THEME_CHANGED",
+    "LOVE_EVENT_AUDIO_DISCONNECTED",
+    "LOVE_EVENT_SENSOR_UPDATED",
+    "LOVE_EVENT_MAX_ENUM"
+  ],
+  "enums": [
+    {
+      "c_name": "love_Key",
+      "snake_name": "key",
+      "prefix": "LOVE_KEY_",
+      "zero_name": null,
+      "source_file": "src/modules/keyboard/Keyboard.cpp",
+      "parser": "std_map",
+      "map_name": "Keyboard::stringToKey",
+      "cpp_header": "modules/keyboard/Keyboard.h",
+      "cpp_type": "love::keyboard::Keyboard::Key",
+      "cpp_scope": "love::keyboard::Keyboard::",
+      "cpp_get_constant_scope": "love::keyboard::Keyboard::",
+      "strip_cpp_prefixes": ["Keyboard::KEY_", "KEY_"],
+      "c_value_mode": "sequential"
+    },
+    {
+      "c_name": "love_Scancode",
+      "snake_name": "scancode",
+      "prefix": "LOVE_SCANCODE_",
+      "zero_name": null,
+      "source_file": "src/modules/keyboard/Keyboard.cpp",
+      "parser": "stringmap_array",
+      "map_name": "Keyboard::scancodeEntries",
+      "cpp_header": "modules/keyboard/Keyboard.h",
+      "cpp_type": "love::keyboard::Keyboard::Scancode",
+      "cpp_scope": "love::keyboard::Keyboard::",
+      "cpp_get_constant_scope": "love::keyboard::Keyboard::",
+      "strip_cpp_prefixes": ["Keyboard::SCANCODE_", "SCANCODE_"],
+      "c_value_mode": "sequential"
+    },
+    {
+      "c_name": "love_DrawMode",
+      "snake_name": "draw_mode",
+      "prefix": "LOVE_DRAW_",
+      "zero_name": "LOVE_DRAW_UNKNOWN",
+      "source_file": "src/modules/graphics/Graphics.cpp",
+      "parser": "stringmap_macro",
+      "map_name": "drawMode",
+      "cpp_header": "modules/graphics/Graphics.h",
+      "cpp_type": "love::graphics::Graphics::DrawMode",
+      "cpp_scope": "love::graphics::Graphics::",
+      "cpp_get_constant_scope": "love::graphics::Graphics::",
+      "strip_cpp_prefixes": ["Graphics::DRAW_", "DRAW_"],
+      "c_value_mode": "sequential"
+    },
+    {
+      "c_name": "love_ArcType",
+      "snake_name": "arc_type",
+      "prefix": "LOVE_ARC_",
+      "zero_name": "LOVE_ARC_DEFAULT",
+      "source_file": "src/modules/graphics/Graphics.cpp",
+      "parser": "stringmap_macro",
+      "map_name": "arcMode",
+      "cpp_header": "modules/graphics/Graphics.h",
+      "cpp_type": "love::graphics::Graphics::ArcMode",
+      "cpp_scope": "love::graphics::Graphics::",
+      "cpp_get_constant_scope": "love::graphics::Graphics::",
+      "strip_cpp_prefixes": ["Graphics::ARC_", "ARC_"],
+      "c_value_mode": "sequential"
+    },
+    {
+      "c_name": "love_BlendMode",
+      "snake_name": "blend_mode",
+      "prefix": "LOVE_BLEND_",
+      "zero_name": "LOVE_BLEND_DEFAULT",
+      "source_file": "src/modules/graphics/renderstate.cpp",
+      "parser": "stringmap_macro",
+      "map_name": "blendMode",
+      "cpp_header": "modules/graphics/renderstate.h",
+      "cpp_type": "love::graphics::BlendMode",
+      "cpp_scope": "love::graphics::",
+      "cpp_get_constant_scope": "love::graphics::",
+      "strip_cpp_prefixes": ["BLEND_"],
+      "c_value_mode": "sequential"
+    },
+    {
+      "c_name": "love_BlendAlphaMode",
+      "snake_name": "blend_alpha_mode",
+      "prefix": "LOVE_BLEND_ALPHA_",
+      "zero_name": "LOVE_BLEND_ALPHA_DEFAULT",
+      "source_file": "src/modules/graphics/renderstate.cpp",
+      "parser": "stringmap_macro",
+      "map_name": "blendAlpha",
+      "cpp_header": "modules/graphics/renderstate.h",
+      "cpp_type": "love::graphics::BlendAlpha",
+      "cpp_scope": "love::graphics::",
+      "cpp_get_constant_scope": "love::graphics::",
+      "strip_cpp_prefixes": ["BLENDALPHA_"],
+      "c_value_mode": "sequential"
+    },
+    {
+      "c_name": "love_FilterMode",
+      "snake_name": "filter_mode",
+      "prefix": "LOVE_FILTER_",
+      "zero_name": "LOVE_FILTER_DEFAULT",
+      "source_file": "src/modules/graphics/Texture.cpp",
+      "parser": "stringmap_array",
+      "map_name": "filterModeEntries",
+      "cpp_header": "modules/graphics/Texture.h",
+      "cpp_type": "love::graphics::SamplerState::FilterMode",
+      "cpp_scope": "love::graphics::SamplerState::",
+      "cpp_get_constant_scope": "love::graphics::SamplerState::",
+      "strip_cpp_prefixes": ["SamplerState::FILTER_", "FILTER_"],
+      "c_value_mode": "sequential"
+    },
+    {
+      "c_name": "love_SourceType",
+      "snake_name": "source_type",
+      "prefix": "LOVE_SOURCE_",
+      "zero_name": "LOVE_SOURCE_DEFAULT",
+      "source_file": "src/modules/audio/Source.cpp",
+      "parser": "stringmap_array",
+      "map_name": "Source::typeEntries",
+      "cpp_header": "modules/audio/Source.h",
+      "cpp_type": "love::audio::Source::Type",
+      "cpp_scope": "love::audio::Source::",
+      "cpp_get_constant_scope": "love::audio::Source::",
+      "strip_cpp_prefixes": ["Source::TYPE_", "TYPE_"],
+      "c_value_mode": "sequential"
+    },
+    {
+      "c_name": "love_FileMode",
+      "snake_name": "file_mode",
+      "prefix": "LOVE_FILE_",
+      "zero_name": null,
+      "source_file": "src/modules/filesystem/File.cpp",
+      "parser": "stringmap_macro",
+      "map_name": "mode",
+      "cpp_header": "modules/filesystem/File.h",
+      "cpp_type": "love::filesystem::File::Mode",
+      "cpp_scope": "love::filesystem::File::",
+      "cpp_get_constant_scope": "love::filesystem::File::",
+      "strip_cpp_prefixes": ["File::MODE_", "MODE_"],
+      "c_value_mode": "sequential"
+    },
+    {
+      "c_name": "love_MountPermissions",
+      "snake_name": "mount_permissions",
+      "prefix": "LOVE_MOUNT_",
+      "zero_name": null,
+      "source_file": "src/modules/filesystem/Filesystem.cpp",
+      "parser": "stringmap_macro",
+      "map_name": "mountPermissions",
+      "cpp_header": "modules/filesystem/Filesystem.h",
+      "cpp_type": "love::filesystem::Filesystem::MountPermissions",
+      "cpp_scope": "love::filesystem::Filesystem::",
+      "cpp_get_constant_scope": "love::filesystem::Filesystem::",
+      "strip_cpp_prefixes": ["Filesystem::MOUNT_PERMISSIONS_", "MOUNT_PERMISSIONS_"],
+      "c_value_mode": "sequential"
+    },
+    {
+      "c_name": "love_MessageBoxType",
+      "snake_name": "message_box_type",
+      "prefix": "LOVE_MESSAGEBOX_",
+      "zero_name": null,
+      "source_file": "src/modules/window/Window.cpp",
+      "parser": "stringmap_macro",
+      "map_name": "messageBoxType",
+      "cpp_header": "modules/window/Window.h",
+      "cpp_type": "love::window::Window::MessageBoxType",
+      "cpp_scope": "love::window::Window::",
+      "cpp_get_constant_scope": "love::window::Window::",
+      "strip_cpp_prefixes": ["Window::MESSAGEBOX_", "MESSAGEBOX_"],
+      "c_value_mode": "sequential"
+    },
+    {
+      "c_name": "love_FullscreenType",
+      "snake_name": "fullscreen_type",
+      "prefix": "LOVE_FULLSCREEN_",
+      "zero_name": "LOVE_FULLSCREEN_DEFAULT",
+      "source_file": "src/modules/window/Window.cpp",
+      "parser": "stringmap_macro",
+      "map_name": "fullscreenType",
+      "cpp_header": "modules/window/Window.h",
+      "cpp_type": "love::window::Window::FullscreenType",
+      "cpp_scope": "love::window::Window::",
+      "cpp_get_constant_scope": "love::window::Window::",
+      "strip_cpp_prefixes": ["Window::FULLSCREEN_", "FULLSCREEN_"],
+      "c_value_mode": "sequential"
+    },
+    {
+      "c_name": "love_PixelFormat",
+      "snake_name": "pixel_format",
+      "prefix": "LOVE_PIXELFORMAT_",
+      "zero_name": "LOVE_PIXELFORMAT_DEFAULT",
+      "source_file": "src/common/pixelformat.cpp",
+      "parser": "stringmap_array",
+      "map_name": "formatEntries",
+      "cpp_header": "common/pixelformat.h",
+      "cpp_type": "love::PixelFormat",
+      "cpp_scope": "love::",
+      "cpp_get_constant_scope": "love::",
+      "strip_cpp_prefixes": ["PIXELFORMAT_"],
+      "name_from_string_key": true,
+      "c_value_mode": "sequential"
+    },
+    {
+      "c_name": "love_Renderer",
+      "snake_name": "renderer",
+      "prefix": "LOVE_RENDERER_",
+      "zero_name": "LOVE_RENDERER_DEFAULT",
+      "source_file": "src/modules/graphics/Graphics.cpp",
+      "parser": "stringmap_macro",
+      "map_name": "renderer",
+      "cpp_header": "modules/graphics/Graphics.h",
+      "cpp_type": "love::graphics::Renderer",
+      "cpp_scope": "love::graphics::",
+      "cpp_get_constant_scope": "love::graphics::",
+      "strip_cpp_prefixes": ["RENDERER_"],
+      "c_value_mode": "sequential"
+    },
+    {
+      "c_name": "love_JoystickHat",
+      "snake_name": "joystick_hat",
+      "prefix": "LOVE_HAT_",
+      "zero_name": null,
+      "source_file": "src/modules/joystick/Joystick.cpp",
+      "parser": "stringmap_macro",
+      "map_name": "hat",
+      "cpp_header": "modules/joystick/Joystick.h",
+      "cpp_type": "love::joystick::Joystick::Hat",
+      "cpp_scope": "love::joystick::Joystick::",
+      "cpp_get_constant_scope": "love::joystick::Joystick::",
+      "strip_cpp_prefixes": ["Joystick::HAT_", "HAT_"],
+      "c_value_mode": "sequential"
+    }
+  ],
+  "dual_functions": [
+    {
+      "name": "love_keyboard_is_down",
+      "ret": "uint8_t",
+      "params": [["love_Key", "key"]],
+      "dispatch": "key"
+    },
+    {
+      "name": "love_keyboard_is_scancode_down",
+      "ret": "uint8_t",
+      "params": [["love_Scancode", "scancode"]],
+      "dispatch": "scancode"
+    },
+    {
+      "name": "love_keyboard_get_key_from_scancode",
+      "ret": "love_Key",
+      "params": [["love_Scancode", "sc"]],
+      "dispatch": "sc"
+    },
+    {
+      "name": "love_keyboard_get_scancode_from_key",
+      "ret": "love_Scancode",
+      "params": [["love_Key", "k"]],
+      "dispatch": "k"
+    },
+    {
+      "name": "love_window_show_message_box",
+      "ret": "int32_t",
+      "params": [["const char *", "title"], ["const char *", "message"], ["love_MessageBoxType", "type"], ["uint8_t", "attach"]],
+      "dispatch": "type"
+    },
+    {
+      "name": "love_graphics_set_default_filter",
+      "ret": "void",
+      "params": [["love_FilterMode", "min_filter"], ["love_FilterMode", "mag_filter"], ["float", "anisotropy"]],
+      "dispatch": "min_filter"
+    },
+    {
+      "name": "love_graphics_set_blend_mode",
+      "ret": "void",
+      "params": [["love_BlendMode", "mode"], ["love_BlendAlphaMode", "alpha_mode"]],
+      "dispatch": "mode"
+    },
+    {
+      "name": "love_graphics_rectangle",
+      "ret": "void",
+      "params": [["love_DrawMode", "mode"], ["float", "x"], ["float", "y"], ["float", "w"], ["float", "h"]],
+      "dispatch": "mode"
+    },
+    {
+      "name": "love_graphics_rectangle_ex",
+      "ret": "void",
+      "params": [["love_DrawMode", "mode"], ["float", "x"], ["float", "y"], ["float", "w"], ["float", "h"], ["float", "rx"], ["float", "ry"], ["int32_t", "segments"]],
+      "dispatch": "mode"
+    },
+    {
+      "name": "love_graphics_circle",
+      "ret": "void",
+      "params": [["love_DrawMode", "mode"], ["float", "x"], ["float", "y"], ["float", "radius"], ["int32_t", "segments"]],
+      "dispatch": "mode"
+    },
+    {
+      "name": "love_graphics_ellipse",
+      "ret": "void",
+      "params": [["love_DrawMode", "mode"], ["float", "x"], ["float", "y"], ["float", "rx"], ["float", "ry"], ["int32_t", "segments"]],
+      "dispatch": "mode"
+    },
+    {
+      "name": "love_graphics_arc",
+      "ret": "void",
+      "params": [["love_DrawMode", "mode"], ["love_ArcType", "arctype"], ["float", "x"], ["float", "y"], ["float", "r"], ["float", "a1"], ["float", "a2"], ["int32_t", "segments"]],
+      "dispatch": "mode"
+    },
+    {
+      "name": "love_graphics_polygon",
+      "ret": "void",
+      "params": [["love_DrawMode", "mode"], ["const struct love_Vector2 *", "points"], ["size_t", "count"]],
+      "dispatch": "mode"
+    },
+    {
+      "name": "love_texture_set_filter",
+      "ret": "void",
+      "params": [["struct love_Texture *", "tex"], ["love_FilterMode", "min_f"], ["love_FilterMode", "mag_f"], ["float", "anisotropy"]],
+      "dispatch": "min_f"
+    },
+    {
+      "name": "love_texture_set_mipmap_filter",
+      "ret": "void",
+      "params": [["struct love_Texture *", "tex"], ["love_FilterMode", "filter"], ["float", "sharpness"]],
+      "dispatch": "filter"
+    },
+    {
+      "name": "love_audio_new_source",
+      "ret": "struct love_Source *",
+      "params": [["const char *", "path"], ["love_SourceType", "source_type"]],
+      "dispatch": "source_type"
+    },
+    {
+      "name": "love_filesystem_mount",
+      "ret": "uint8_t",
+      "params": [["const char *", "archive"], ["const char *", "mountpoint"], ["love_MountPermissions", "permissions"], ["uint8_t", "append"]],
+      "dispatch": "permissions"
+    },
+    {
+      "name": "love_filesystem_new_file",
+      "ret": "struct love_File *",
+      "params": [["const char *", "path"], ["love_FileMode", "mode"]],
+      "dispatch": "mode"
+    },
+    {
+      "name": "love_file_open",
+      "ret": "uint8_t",
+      "params": [["struct love_File *", "file"], ["love_FileMode", "mode"]],
+      "dispatch": "mode"
+    }
+  ]
+}
