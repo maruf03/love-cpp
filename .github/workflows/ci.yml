@@ -1,0 +1,167 @@
+name: ci
+
+on:
+  schedule:
+    - cron: '17 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        vulkan: ["OFF", "ON"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install dependencies
+        run: |
+          set -euo pipefail
+          sudo apt-get update || (sleep 5 && sudo apt-get update)
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build pkg-config git \
+            xvfb mesa-utils mesa-vulkan-drivers \
+            libgl1-mesa-dev libgles2-mesa-dev libegl1-mesa-dev libvulkan-dev \
+            libfreetype-dev libharfbuzz-dev libopenal-dev libmodplug-dev \
+            libtheora-dev libvorbis-dev libogg-dev zlib1g-dev \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
+            libxi-dev libxinerama-dev libwayland-dev libxkbcommon-dev \
+            libdbus-1-dev libudev-dev libasound2-dev libpulse-dev
+
+      - name: Ensure SDL3 >= 3.1.3 is installed
+        run: |
+          if ! pkg-config --atleast-version=3.1.3 sdl3 2>/dev/null; then
+            git clone --depth 1 --branch release-3.2.8 https://github.com/libsdl-org/SDL.git /tmp/sdl3
+            cmake -B /tmp/sdl3/build -S /tmp/sdl3 -G Ninja \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DSDL_TEST_LIBRARY=OFF
+            cmake --build /tmp/sdl3/build
+            sudo cmake --install /tmp/sdl3/build
+            rm -rf /tmp/sdl3
+          fi
+
+      - name: Verify generated enum/string maps
+        run: python3 tools/gen_api.py --check --verify-engine-maps
+
+      - name: Configure and build (standard)
+        env:
+          LOVE_ENABLE_VULKAN: ${{ matrix.vulkan }}
+        run: |
+          cmake -B build -G Ninja \
+            -DLOVE_ENABLE_LUA_LEGACY=OFF \
+            -DLOVE_ENABLE_VULKAN="${LOVE_ENABLE_VULKAN}"
+          ninja -C build
+
+      - name: Check zero Lua symbols in liblove_c
+        run: |
+          if nm -u build/liblove_c*.so | grep -E '\blua(L?_)'; then
+            echo "FAIL: Unexpected Lua symbols found in liblove_c" >&2
+            exit 1
+          fi
+          echo "PASS: No Lua symbols"
+
+      - name: Run CTest (standard)
+        env:
+          ALSOFT_DRIVERS: "null"
+          LOVE_GRAPHICS_VULKAN_ALLOW_SOFTWARE: "1"
+        run: xvfb-run -a ctest --test-dir build --output-on-failure
+
+      - name: Configure and build (ASan/UBSan)
+        env:
+          LOVE_ENABLE_VULKAN: ${{ matrix.vulkan }}
+        run: |
+          cmake -B build-asan -G Ninja \
+            -DLOVE_ENABLE_LUA_LEGACY=OFF \
+            -DLOVE_ENABLE_VULKAN="${LOVE_ENABLE_VULKAN}" \
+            -DCMAKE_C_FLAGS="-fsanitize=address,undefined" \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined" \
+            -DCMAKE_SHARED_LINKER_FLAGS="-fsanitize=address,undefined"
+          ninja -C build-asan
+
+      - name: Run CTest (ASan/UBSan + LSan)
+        env:
+          ALSOFT_DRIVERS: "null"
+          ASAN_OPTIONS: detect_leaks=${{ matrix.vulkan == 'ON' && '0' || '1' }}
+          LSAN_OPTIONS: suppressions=tests/lsan.supp
+          LOVE_GRAPHICS_VULKAN_ALLOW_SOFTWARE: "1"
+        run: xvfb-run -a ctest --test-dir build-asan --output-on-failure
+
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout megasource
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: love2d/megasource
+          ref: main
+          path: megasource
+          persist-credentials: false
+
+      - name: Checkout love-cpp
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: megasource/libs/love
+          persist-credentials: false
+
+      - name: Remove Strawberry Perl from PATH
+        shell: cmd
+        run: |
+          if exist C:\Strawberry move /y C:\Strawberry C:\Strawberry_not_in_PATH
+          exit /b 0
+
+      - name: Configure and build (megasource MSVC)
+        shell: cmd
+        run: |
+          cmake -B build -S megasource -A x64 -DLOVE_ENABLE_LUA_LEGACY=OFF -DLOVE_ENABLE_VULKAN=ON
+          cmake --build build --config Release -j 2
+
+      - name: Run CTest
+        shell: cmd
+        env:
+          ALSOFT_DRIVERS: "null"
+        run: ctest --test-dir build -C Release --output-on-failure
+
+  # Disabled until post-MVP CI optimization milestone (Milestone 5D)
+  # resolves the >15m macOS runner timeout.
+  macos:
+    if: false
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install dependencies
+        run: |
+          brew install ninja cmake pkg-config sdl3 freetype harfbuzz \
+            openal-soft libmodplug theora libvorbis libogg
+
+      - name: Configure and build (Metal)
+        run: |
+          OPENAL_PREFIX="$(brew --prefix openal-soft)"
+          cmake -B build -G Ninja \
+            -DLOVE_ENABLE_LUA_LEGACY=OFF \
+            -DLOVE_ENABLE_METAL=ON \
+            -DCMAKE_PREFIX_PATH="${OPENAL_PREFIX}" \
+            -DOPENAL_INCLUDE_DIR="${OPENAL_PREFIX}/include/AL" \
+            -DOPENAL_LIBRARY="${OPENAL_PREFIX}/lib/libopenal.dylib"
+          ninja -C build
+
+      - name: Run CTest
+        env:
+          ALSOFT_DRIVERS: "null"
+        run: ctest --test-dir build --output-on-failure

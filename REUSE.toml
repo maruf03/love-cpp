@@ -1,0 +1,76 @@
+version = 1
+
+[[annotations]]
+path = "**"
+precedence = "closest"
+SPDX-FileCopyrightText = "2006-2026 LOVE Development Team"
+SPDX-License-Identifier = "Zlib"
+
+[[annotations]]
+path = [
+    "include/love/**",
+    "src/capi/**",
+    "src/runtime/**",
+    "tools/**",
+    "tests/golden/**",
+    "tests/lsan.supp",
+    "examples/**",
+    "scripts/**",
+    "docs/**",
+    ".github/workflows/ci-fast.yml",
+    ".github/workflows/ci.yml",
+    ".github/workflows/upstream-sync.yml",
+    ".github/dependabot.yml",
+    ".github/pull_request_template.md",
+    "AGENTS.md",
+    "UPSTREAM_PATCHES.md",
+    "REUSE.toml",
+]
+precedence = "override"
+SPDX-FileCopyrightText = "2026 love-cpp contributors"
+SPDX-License-Identifier = "Zlib"
+
+[[annotations]]
+path = [
+    "src/libraries/box2d/**",
+    "src/libraries/dr/**",
+    "src/libraries/enet/**",
+    "src/libraries/glad/**",
+    "src/libraries/lua53/**",
+    "src/libraries/luasocket/**",
+    "src/libraries/simplewebp/**",
+    "src/libraries/stb/**",
+    "src/libraries/utf8/**",
+    "src/libraries/vma/**",
+    "src/libraries/volk/**",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Third-party library authors (see license.txt)"
+SPDX-License-Identifier = "MIT"
+
+[[annotations]]
+path = [
+    "src/libraries/glslang/**",
+    "src/libraries/tinyexr/**",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Third-party library authors (see license.txt)"
+SPDX-License-Identifier = "BSD-3-Clause"
+
+[[annotations]]
+path = [
+    "src/libraries/lz4/**",
+    "src/libraries/xxHash/**",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Third-party library authors (see license.txt)"
+SPDX-License-Identifier = "BSD-2-Clause"
+
+[[annotations]]
+path = [
+    "src/libraries/vk_video/**",
+    "src/libraries/vulkanheaders/**",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "Khronos Group"
+SPDX-License-Identifier = "Apache-2.0"
