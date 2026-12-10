@@ -2255,6 +2255,21 @@ if(NOT LOVE_ENABLE_LUA_LEGACY)
 			WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
 		)
 	endif()
+
+	if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tests/golden/golden_mvp.c")
+		enable_testing()
+		add_executable(golden_mvp tests/golden/golden_mvp.c)
+		set_target_properties(golden_mvp PROPERTIES
+			C_STANDARD 99
+			C_STANDARD_REQUIRED ON
+			RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/tests/golden"
+		)
+		target_link_libraries(golden_mvp PRIVATE love_c)
+		add_test(NAME golden_mvp
+			COMMAND golden_mvp
+			WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+		)
+	endif()
 endif()
 
 if(LOVE_ENABLE_LUA_LEGACY)

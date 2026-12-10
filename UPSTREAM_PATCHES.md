@@ -10,4 +10,5 @@ Every intentional modification to upstream `love2d/love` files (`src/modules/**`
 | `CMakeLists.txt` | `278-1257` | Split `wrap_*` sources from `love_<mod>_root` behind `LOVE_ENABLE_LUA_LEGACY`; gate `love_physics` (`900-1002`); split `love_thread_root` (`1116-1135`) keeping `threads.{h,cpp}` and `sdl/{Thread,threads}.{h,cpp}`; add `PRIVATE love=love::internal` | `APPLIED` | `this commit` | Medium | `no` |
 | `CMakeLists.txt` | `656-709` | Add `LOVE_ENABLE_METAL` (`656-682`) and `LOVE_ENABLE_VULKAN` (`683-709`) options | `APPLIED` | `this commit` | Low | `no` |
 | `CMakeLists.txt` | `2169-2259` | Wrap `love_c` static dependencies in `$<LINK_GROUP:RESCAN,...>` and add guarded `c99_quad`, `cpp_game`, and `golden_quad` targets | `APPLIED` | `this commit` | Low | `no` |
+| `CMakeLists.txt` | `2259-2272` | Add guarded `golden_mvp` C99 test target and `ctest` registration under `NOT LOVE_ENABLE_LUA_LEGACY` | `APPLIED` | `this commit` | Low | `no` |
 | `src/common/config.h` | `126-136` | Guard `LOVE_GRAPHICS_VULKAN` with `#ifndef LOVE_NO_VULKAN` and `LOVE_GRAPHICS_METAL` with `#ifndef LOVE_NO_METAL` | `APPLIED` | `this commit` | Low | `no` |
